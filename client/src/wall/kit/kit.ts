@@ -61,7 +61,7 @@ export const KIT: Readonly<Record<KitPlace, readonly KitEntry[]>> = {
     { key: 'toys', label: 'Toys: a toy box with a teddy bear and a block', ground: true },
     { key: 'shoes', label: 'Shoes: a pair of shoes side by side', ground: true },
     { key: 'broom', label: 'Sweep: a broom and a dust pile', ground: true },
-    { key: 'dogs', label: 'Feed the dogs: a dog and a full food bowl', ground: true },
+    { key: 'oven', label: 'Oven: the oven with a roast inside', ground: true },
     { key: 'dressed', label: 'Get dressed: a dress on a hanger', ground: true },
     { key: 'hair', label: 'Brush hair: a hairbrush and a hair bow', ground: true },
     { key: 'school', label: 'Schoolwork: a slate, a pencil and an apple', ground: true },

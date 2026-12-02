@@ -465,7 +465,10 @@ export function syncedAt(feeds: CalendarFeed[]): string | null {
 
 /** Anything unsure anywhere makes the whole view unsure. */
 export function anyStale(feeds: CalendarFeed[]): boolean {
-  return feeds.some((feed) => feed.stale);
+  // A  feed is dormant (the environment never configured it),
+  // not out of date: it does not make the whole calendar stale for the feeds
+  // that did call in.
+  return feeds.some((feed) => feed.state !== "not_connected" && feed.stale);
 }
 
 /**

@@ -182,7 +182,7 @@
 .wall-front .wall-front-girl .wall-ring::before { inset: 9px; }
 .wall-front .wall-front-girl .wall-ring i { font-size: 38px; }
 .wall-front-gname { display: block; max-width: 100%; font-size: 32px; line-height: 1.1; font-weight: 700; white-space: nowrap; overflow: clip visible; }
-.wall-front-gcount { font-size: 22px; color: var(--news-ink-2); line-height: 1.2; white-space: nowrap; }
+.wall-front-gcount { font-size: 20px; color: var(--news-ink-2); line-height: 1.15; white-space: normal; max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 .wall-front-girl[data-done="true"] .wall-front-gcount { font-weight: 700; color: var(--news-ink); }
 /* a finished ring: a tick in a dark disc, so it is said by shape and by "All done!", never by colour */
 .wall-front-tick { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--news-ink); box-shadow: 0 0 0 2px var(--news-paper); z-index: 2; text-decoration: none; }

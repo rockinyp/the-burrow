@@ -64,7 +64,7 @@ export type TimerIntentName = (typeof TIMER_INTENTS)[number];
  * At most twelve; the client's list (`client/src/wall/timer-start/presets.ts`)
  * is held to this one by test/wall-touch-timer.test.tsx.
  */
-export const TIMER_NAMES = ['dinner', 'bath', 'homework', 'piano', 'reading', 'bedtime', 'laundry', 'tidy up', 'teeth', 'dogs'] as const;
+export const TIMER_NAMES = ['dinner', 'bath', 'homework', 'piano', 'reading', 'bedtime', 'laundry', 'tidy up', 'teeth', 'oven'] as const;
 export type TimerName = (typeof TIMER_NAMES)[number];
 export const TIMER_NAMES_MAX = 12;
 

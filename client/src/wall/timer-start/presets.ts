@@ -26,7 +26,7 @@ export const TIMER_NAME_CHOICES: readonly TimerNameChoice[] = [
   { key: 'laundry', word: 'Laundry', picture: { place: 'task', name: 'laundry' } },
   { key: 'tidy up', word: 'Tidy up', picture: { place: 'task', name: 'toys' } },
   { key: 'teeth', word: 'Teeth', picture: { place: 'task', name: 'teeth' } },
-  { key: 'dogs', word: 'Dogs', picture: { place: 'task', name: 'dogs' } },
+  { key: 'oven', word: 'Oven', picture: { place: 'task', name: 'oven' } },
 ];
 
 /** The preset lengths, in minutes: one tap each starts the timer. */

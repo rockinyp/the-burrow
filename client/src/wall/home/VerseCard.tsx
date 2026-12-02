@@ -15,7 +15,7 @@ export function breadLayoutKey(bread: DevotionsPanelBlock | null | undefined): s
 }
 
 /**
- * THIS WEEK on the home board: the week's memory verse in full, its type
+ * TODAY'S VERSE on the home board: the day's memory verse in full, its type
  * stepping down to a 20 px floor before anything is cut (ISC-25), and under it
  * Today's Bread: one marker per reader with her name, read told by a tick as
  * well as the fill (ISC-26). The wall has no login, so nothing here marks
@@ -31,8 +31,8 @@ export function VerseCard({
   const text = useRef<HTMLParagraphElement>(null);
   useFitText(text, VERSE_SIZES, verse?.text ?? '', breadLayoutKey(bread));
   return (
-    <section className="wall-card wall-verse" data-wall-card="verse" data-bread={bread ? 'true' : 'false'} aria-label="This week">
-      <h2 className="wall-label">This week {verse?.reference ? <em>{verse.reference}</em> : null}</h2>
+    <section className="wall-card wall-verse" data-wall-card="verse" data-bread={bread ? 'true' : 'false'} aria-label="Today's verse">
+      <h2 className="wall-label">Today's verse {verse?.reference ? <em>{verse.reference}</em> : null}</h2>
       {verse
         ? <p ref={text} className="wall-v">{verse.text}</p>
         // The house sends null when no verse is set; a block the wall does not hold is not that.

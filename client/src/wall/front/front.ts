@@ -230,6 +230,11 @@ export type LeadOrderOptions = { now?: number };
  * slide resolves to a valid panel Pensieve address (never still photos).
  * Under system `prefers-reduced-motion`, `LeadClip` suppresses `<video>`
  * playback while keeping the Live Photo's keyframe, headline, and caption.
+ *
+ * When the day has NO motion at all (no Live Photo was ever taken on this date,
+ * or none has been kept), the front page still leads: the day's still slides
+ * take the slot in their own order, marked `motion: ''`. The slot is never
+ * left empty while the day has photographs to show — a still beats parchment.
  */
 export function leadOrder(
   slides: readonly PensieveSlide[],
@@ -250,6 +255,14 @@ export function leadOrder(
     if (seen.has(slide.src)) continue;
     seen.add(slide.src);
     out.push({ slide, motion });
+  }
+  if (out.length > 0) return out;
+  // No motion today: the day's own slides lead, in their order, as stills.
+  for (const slide of slides) {
+    if (!pensieveSrc(slide.src)?.startsWith('/api/panel/m/pensieve/')) continue;
+    if (seen.has(slide.src)) continue;
+    seen.add(slide.src);
+    out.push({ slide, motion: '' });
   }
   return out;
 }
