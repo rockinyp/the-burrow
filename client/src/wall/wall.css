@@ -559,6 +559,12 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* the whole sheet rides a cream card, like the tasks list — dark ink never sits on the green */
+  background: var(--surface, #fbf7ec);
+  border: 2px solid var(--line, #b39a55);
+  border-radius: 14px;
+  padding: 18px 28px;
+  overflow: hidden;
 }
 
 .wall-school-open-head {

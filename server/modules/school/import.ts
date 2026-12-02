@@ -201,6 +201,8 @@ export function parseSchoolXlsx(bytes: Uint8Array): SchoolImport[] {
         cells.push(label);
       }
       if (cells.length === 0 && !row['B'] && !row['C']) continue; // a goal note, not an item
+      // A daily-practice subject (goal, no day columns) still gets its day boxes: Mon-Thu, due Thursday.
+      if (cells.length === 0 && row['B']) cells.push('1', '2', '3', '4');
       items.push({
         subject,
         goal: row['B'] ?? null,
