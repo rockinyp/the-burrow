@@ -571,7 +571,7 @@ export const school: BurrowModule = {
   panel: (ctx) => {
     const weekOf = thisWeekOf(ctx.today);
     const sheets = ctx.db
-      .query<{ id: string; student_id: string }, []>(
+      .query<{ id: string; student_id: string }, [string]>(
         'SELECT id, student_id FROM school_sheets WHERE week_of = ? ORDER BY student_id',
       )
       .all(weekOf);
