@@ -2168,6 +2168,21 @@ export type PensieveWallDay = { status: PensieveStatus; asOf: string | null; dat
 export type PensieveWallYearDay = { status: PensieveStatus; date: string; year: number; ago: string; items: PensieveWallPhoto[] };
 
 /** Every module's home widget, keyed by module id. A missing key is a module this person cannot read. */
+// ── The School Sheets (module `school`) — THE SHARED CONTRACT ──
+export type SchoolCell = { id: string; slot: number; label: string; done: boolean; done_at: string | null; done_by: string | null };
+export type SchoolItem = { id: string; subject: string; goal: string | null; this_week: string | null; cells: SchoolCell[] };
+export type SchoolSheet = {
+  id: string;
+  student: { id: string; name: string };
+  week_of: string;
+  grade_label: string | null;
+  due_day: string;
+  items: SchoolItem[];
+  cells_total: number;
+  cells_done: number;
+  progress: number;
+};
+
 // ── The Thankful Jar (module `thanks`) — THE SHARED CONTRACT ──
 export type ThanksNote = { id: string; body: string; author: string; created_at: string; mine: boolean };
 export type ThanksJar = { week: string; review_day: boolean; notes: ThanksNote[]; count: number };
@@ -3345,6 +3360,13 @@ export const api = {
   /** Keeper only. */
   calendarKeeper: () => call<CalendarState>('/api/m/calendar/keeper'),
   thanks: () => call<{ jar: ThanksJar; me: string | null }>('/api/m/thanks/jar'),
+  schoolSheet: (student?: string) => call<{ sheet: SchoolSheet | null; week_of: string }>(
+    '/api/m/school/sheet' + (student ? `?student=${encodeURIComponent(student)}` : ''),
+  ),
+  schoolCheck: (cellId: string) => call<{ ok: true }>(`/api/m/school/cells/${cellId}/check`, { method: 'POST' }),
+  schoolUncheck: (cellId: string) => call<{ ok: true }>(`/api/m/school/cells/${cellId}/uncheck`, { method: 'POST' }),
+  schoolBuild: (body: { student: string; week: string; grade: string | null; items: unknown[] }) =>
+    call<{ sheet: SchoolSheet }>('/api/m/school/build', { method: 'POST', body: JSON.stringify(body) }),
   thanksHistory: () => call<{ weeks: ThanksHistoryWeek[] }>('/api/m/thanks/history'),
   thanksAdd: (note: string) => call<{ note: ThanksNote; jar: ThanksJar }>('/api/m/thanks/notes', {
     method: 'POST',

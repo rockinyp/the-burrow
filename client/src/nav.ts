@@ -14,7 +14,7 @@ export const NAV_GROUPS: readonly { id: string; title: string | null; hrefs: rea
   { id: 'today', title: null, hrefs: ['/'] },
   { id: 'scripture', title: 'Scripture & memory', hrefs: ['/remembrall'] },
   { id: 'house', title: 'The house', hrefs: ['/calendar', '/map', '/music', '/tasks', '/grocery', '/wall-settings'] },
-  { id: 'together', title: 'Together', hrefs: ['/owlery', '/pensieve', '/thanks', '/family'] },
+  { id: 'together', title: 'Together', hrefs: ['/owlery', '/pensieve', '/thanks', '/school', '/family'] },
 ];
 
 /** The Keeper's door hangs at the foot, apart from the family's places. */
@@ -53,6 +53,7 @@ const NAV_ICON: Record<string, IconName> = {
   '/grocery': 'basket',
   '/owlery': 'letter',
   '/thanks': 'note',
+  '/school': 'school',
   '/pensieve': 'basin',
   '/family': 'people',
   '/admin': 'key',
