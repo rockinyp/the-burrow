@@ -10,7 +10,15 @@
  * A field added here and not there is a compile error, not a runtime surprise.
  */
 
-export type CalendarFeedId = 'family' | 'work';
+/**
+ * The two Google feeds, plus the ICS mirror feeds the environment declares
+ * (`ics.ts`): one per BURROW_CAL_ICS_<NAME>_URL, with the lowercased name as
+ * the id. The literal union keeps the Google feeds the type-checked knowns;
+ * `(string & {})` admits a configured mirror feed without opening the type
+ * to every string a caller might invent — the server still validates ids
+ * against the configured feeds before any route or sync touches them.
+ */
+export type CalendarFeedId = 'family' | 'work' | (string & {});
 export type CalendarFeedState =
   | 'not_connected'
   | 'connected'

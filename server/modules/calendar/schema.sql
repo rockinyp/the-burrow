@@ -6,8 +6,10 @@
 -- business day in a git repository forever, and re-syncing costs one HTTP call.
 
 CREATE TABLE calendar_feeds (
-  -- 'family' is the shared house calendar; 'work' is bound to one person.
-  id TEXT PRIMARY KEY CHECK (id IN ('family', 'work')),
+  -- 'family' is the shared house calendar; 'work' is bound to one person;
+  -- an ICS mirror feed (ics.ts) carries the lowercased env name, e.g. 'tim'.
+  -- No CHECK: the feed list is what the environment declares, not a fixed pair.
+  id TEXT PRIMARY KEY,
   person_id TEXT REFERENCES users(id),
   label TEXT NOT NULL,
   account_email TEXT,

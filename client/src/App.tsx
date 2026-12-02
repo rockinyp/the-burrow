@@ -25,6 +25,7 @@ import {
 import { SignIn } from './screens/SignIn.tsx';
 import { Home } from './screens/Home.tsx';
 import { Owlery } from './screens/Owlery.tsx';
+import { Thanks } from './screens/Thanks.tsx';
 import { Review } from './screens/Review.tsx';
 import { makeSessionReader } from './live-session.ts';
 import { Family } from './screens/Family.tsx';
@@ -50,6 +51,7 @@ import { wallSettingsPage } from './screens/wall-settings/sections.ts';
 import { Music } from './screens/Music.tsx';
 import { Pensieve } from './screens/Pensieve.tsx';
 import './grocery.css';
+import './screens/thanks.css';
 import './calendar.css';
 import { BASE_SEASON, SEASON_THEMES, type SeasonPayload, type SeasonTheme } from '../../shared/christmas.ts';
 
@@ -424,6 +426,8 @@ export function App() {
       <Profile me={me} slug={familySlug} go={go} />
     ) : path === '/owlery' ? (
       <Owlery me={me} />
+    ) : path === '/thanks' ? (
+      <Thanks me={me} />
     ) : path === '/map' ? (
       <Map />
     ) : path === '/music' && me.role !== 'guest' ? (

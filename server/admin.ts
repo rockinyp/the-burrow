@@ -232,6 +232,7 @@ function auditWords(action: string, target: string | null): string {
   if (action === 'session.logout') return 'signed out';
   if (action.startsWith('scriptorium.')) return 'tended The Remembrall';
   if (action.startsWith('owlery.')) return 'tended The Owlery';
+  if (action.startsWith('thanks.')) return 'tended The Thankful Jar';
   if (action.startsWith('ai.') || action.includes('illuminator')) return 'made an illustration';
   if (action.startsWith('admin.')) return "changed something at the Keeper's Desk";
   return 'changed something in The Burrow';
@@ -419,6 +420,7 @@ function scopeOptions() {
   // page that hands out access; there is no derivation to fall back on.
   labels.set('scriptorium:keeper', "The Remembrall · keeper's desk (acts for a Keeper)");
   labels.set('owlery:keeper', "The Owlery · keeper's desk (acts for a Keeper)");
+  labels.set('thanks:keeper', "The Thankful Jar · the reveal at the Shabbat meal (acts for a Keeper)");
   labels.set('grocery:keeper', "Groceries · keeper's desk (acts for a Keeper)");
   labels.set('calendar:keeper', "The Calendar · keeper's desk (acts for a Keeper)");
   labels.set('music:keeper', "Music · home speakers (acts for a Keeper)");

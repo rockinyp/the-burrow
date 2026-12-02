@@ -42,10 +42,10 @@ import type { BurrowModule, Ctx, ExportFile, RestorePeople, ViewCtx } from '../.
 import * as countdowns from './countdowns.ts';
 import * as wallEvents from './wall-events.ts';
 import * as wallWrite from './write/index.ts';
-import { ensureFeeds, feedRow, viewFeed } from './feeds.ts';
+import { ensureFeeds, feedRow, isKnownFeed, viewFeed } from './feeds.ts';
 import { startCalendar, syncFeed } from './sync.ts';
 import { dayOf, daySpan, tz } from './time.ts';
-import { FEED_IDS, type CalendarFeed, type CalendarFeedId } from './types.ts';
+import { type CalendarFeed, type CalendarFeedId } from './types.ts';
 import {
   MAX_RANGE_DAYS,
   dayView,
@@ -64,9 +64,10 @@ export { STALE_AFTER_MS } from './feeds.ts';
 export { MAX_RANGE_DAYS } from './view.ts';
 
 function feedIdOf(value: string | undefined): CalendarFeedId {
-  const id = FEED_IDS.find((feed) => feed === value);
-  if (!id) throw notFound('no such calendar feed');
-  return id;
+  // The two Google feeds and every ICS mirror the environment declares; an id
+  // the environment never named is nobody's feed, and no route reaches it.
+  if (!value || !isKnownFeed(value)) throw notFound('no such calendar feed');
+  return value;
 }
 
 /** The moment a request is answered. One read, so a handler cannot disagree with itself. */
@@ -226,6 +227,10 @@ export const calendar: BurrowModule = {
     },
     ...laneList(wallEvents, wallEvents.MIGRATIONS),
     ...laneList(countdowns, countdowns.MIGRATIONS),
+    {
+      name: 'calendar/004_ics_feeds.sql',
+      sql: readFileSync(join(import.meta.dir, 'ics-feeds.sql'), 'utf8'),
+    },
   ],
   routes: [
     { method: 'GET', path: '/state', scope: 'calendar:read', handler: (ctx) => stateView(ctx.db, nowMs(), { viewerId: actorPerson(ctx.actor) }) },

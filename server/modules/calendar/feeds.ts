@@ -1,5 +1,5 @@
 /**
- * The two feeds: where their credentials come from, and how a row becomes the
+ * The feeds: where their credentials come from, and how a row becomes the
  * `CalendarFeed` every surface shows.
  *
  * Credentials live in the ENVIRONMENT and nowhere else — a systemd drop-in
@@ -7,9 +7,14 @@
  * repository, nothing reaches the export, and a refresh token never leaves
  * this process.
  *
- * A feed is CONFIGURED when it has BOTH a refresh token and a calendar id.
- * Anything less is dormant: one honest line at start, `not_connected` on every
- * surface, no retries, no crash.
+ * A Google feed is CONFIGURED when it has BOTH a refresh token and a calendar
+ * id. Anything less is dormant: one honest line at start, `not_connected` on
+ * every surface, no retries, no crash.
+ *
+ * An ICS mirror feed (`ics.ts`) is configured when it has its URL — the same
+ * rule in one credential instead of two: `BURROW_CAL_ICS_<NAME>_URL`. It needs
+ * no OAuth client and no calendar id, and it is bound to a person with
+ * `BURROW_CAL_ICS_<NAME>_PERSON` exactly the way the work feed is.
  */
 
 import type { DB } from '../../db.ts';
@@ -17,6 +22,7 @@ import { guestVisible, maskGuest, nameFor } from '../../lib/guests.ts';
 import { getUser } from '../../actor.ts';
 import type { OAuthClient } from './google.ts';
 import { FEED_IDS, type CalendarFeed, type CalendarFeedId, type CalendarFeedState } from './types.ts';
+import { icsFeeds } from './ics.ts';
 
 /** A feed whose newest successful sync is older than this is `stale`. */
 export const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
@@ -28,8 +34,12 @@ export { FEED_IDS };
 
 export type FeedConfig = {
   id: CalendarFeedId;
+  /** 'google' feeds refresh a token against the Calendar API; 'ics' feeds fetch a URL. */
+  kind: 'google' | 'ics';
   refreshToken: string | null;
   calendarId: string | null;
+  /** ICS only: the secret share URL the mirror fetches. */
+  url: string | null;
   /**
    * Both halves of THIS FEED's own credentials — its refresh token and its
    * calendar id. Deliberately says nothing about the OAuth client: a feed can
@@ -105,13 +115,31 @@ export function pollMs(): number {
 }
 
 export function feedConfig(id: CalendarFeedId): FeedConfig {
+  // An ICS mirror feed: configured by its URL alone, bound to a person the
+  // way the work feed is, and never reaching for an OAuth client.
+  const ics = icsFeeds().find((feed) => feed.id === id);
+  if (ics) {
+    return {
+      id,
+      kind: 'ics',
+      refreshToken: null,
+      calendarId: null,
+      url: ics.url,
+      configured: true,
+      client: null,
+      username: ics.username,
+      labelOverride: ics.label,
+    };
+  }
   if (id === 'family') {
     const refreshToken = envValue('BURROW_CAL_FAMILY_REFRESH_TOKEN');
     const calendarId = envValue('BURROW_CAL_FAMILY_CALENDAR_ID');
     return {
       id,
+      kind: 'google',
       refreshToken,
       calendarId,
+      url: null,
       configured: !!refreshToken && !!calendarId,
       client: oauthClientFor(id),
       username: null,
@@ -125,13 +153,40 @@ export function feedConfig(id: CalendarFeedId): FeedConfig {
   const calendarId = envValue('BURROW_CAL_WORK_CALENDAR_ID') ?? 'primary';
   return {
     id,
+    kind: 'google',
     refreshToken,
     calendarId,
+    url: null,
     configured: !!refreshToken && !!calendarId,
     client: oauthClientFor(id),
     username: envValue('BURROW_CAL_WORK_PERSON') ?? DEFAULT_WORK_USERNAME,
     labelOverride: envValue('BURROW_CAL_WORK_LABEL'),
   };
+}
+
+/** An id that is neither a Google feed nor a configured mirror: dormant, Google-shaped. */
+function dormantGoogleConfig(id: CalendarFeedId): FeedConfig {
+  return {
+    id,
+    kind: 'google',
+    refreshToken: null,
+    calendarId: null,
+    url: null,
+    configured: false,
+    client: null,
+    username: null,
+    labelOverride: null,
+  };
+}
+
+/** Whether an id names a feed the environment actually declares. */
+export function isKnownFeed(id: string): boolean {
+  return FEED_IDS.includes(id as 'family' | 'work') || icsFeeds().some((feed) => feed.id === id);
+}
+
+/** The config for any id a caller may hold; unknown ids are dormant, never a crash. */
+export function configOf(id: CalendarFeedId): FeedConfig {
+  return isKnownFeed(id) ? feedConfig(id) : dormantGoogleConfig(id);
 }
 
 /**
@@ -194,8 +249,12 @@ export function resolvedWorkId(db: DB): { id: string | null; unresolved: boolean
   return { id: learned, unresolved: learned === null };
 }
 
+/** Every feed the environment declares: the two Google feeds, then the ICS mirrors. */
 export function feedConfigs(): FeedConfig[] {
-  return FEED_IDS.map((id) => feedConfig(id));
+  return [
+    ...FEED_IDS.map((id) => feedConfig(id)),
+    ...icsFeeds().map(({ id }) => feedConfig(id)),
+  ];
 }
 
 export function anyConfigured(): boolean {
@@ -203,12 +262,15 @@ export function anyConfigured(): boolean {
 }
 
 /**
- * The feeds that can actually sync — their own credentials AND a client to
- * exchange them with. `configured` alone is not enough: a feed can hold a
- * perfectly good refresh token and have nowhere to take it.
+ * The feeds that can actually sync. A Google feed needs its own credentials
+ * AND a client to exchange them with — `configured` alone is not enough: a
+ * feed can hold a perfectly good refresh token and have nowhere to take it.
+ * An ICS mirror needs only its URL.
  */
 export function liveFeeds(): FeedConfig[] {
-  return feedConfigs().filter(({ configured, client }) => configured && !!client);
+  return feedConfigs().filter(
+    ({ configured, kind, client }) => configured && (kind === 'ics' || !!client),
+  );
 }
 
 type FeedRow = {
@@ -240,7 +302,7 @@ export function feedRows(db: DB): FeedRow[] {
     .query<FeedRow, []>(`SELECT ${FEED_COLUMNS} FROM calendar_feeds`)
     .all();
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return FEED_IDS.flatMap((id) => {
+  return feedConfigs().flatMap(({ id }) => {
     const row = byId.get(id);
     return row ? [row] : [];
   });
@@ -265,7 +327,10 @@ export function boundPerson(
   db: DB,
   config: FeedConfig,
 ): { id: string; name: string } | null {
-  if (config.id !== 'work' || !config.username) return null;
+  // The work feed and the ICS mirrors bind to a person; the family feed
+  // belongs to the house and never has a username.
+  if (!config.username) return null;
+  if (config.kind === 'google' && config.id !== 'work') return null;
   const user = db
     // guests: filtered by helper: raw binding is Keeper-only; family response builders mask guest identities
     .query<{ id: string; name: string }, [string]>(
@@ -276,7 +341,14 @@ export function boundPerson(
 }
 
 function labelFor(db: DB, config: FeedConfig): string {
-  return config.id === 'family' ? 'Family' : `${workLabel(db)} · work`;
+  if (config.id === 'family') return 'Family';
+  if (config.kind === 'ics') {
+    if (config.labelOverride) return config.labelOverride;
+    const person = boundPerson(db, config);
+    if (person) return person.name;
+    return config.id.charAt(0).toUpperCase() + config.id.slice(1);
+  }
+  return `${workLabel(db)} · work`;
 }
 
 function personOf(db: DB, row: FeedRow): { id: string; name: string } | null {
@@ -319,7 +391,7 @@ export function viewFeed(db: DB, row: FeedRow, at: number): CalendarFeed {
  */
 export function viewFeeds(db: DB, at: number): CalendarFeed[] {
   const rows = new Map(feedRows(db).map((row) => [row.id, row]));
-  return FEED_IDS.map((id) => {
+  return feedConfigs().map(({ id }) => {
     const row = rows.get(id);
     if (row) return viewFeed(db, row, at);
     const config = feedConfig(id);
@@ -415,7 +487,8 @@ export function seedFeeds(db: DB, at: number): void {
       // mistake, and saying so on the Keeper's desk is worth more than
       // silently syncing a calendar bound to nobody.
       const unknownPerson =
-        config.id === 'work' && config.configured && !!config.username && !person;
+        config.configured && !!config.username && !person &&
+        (config.id === 'work' || config.kind === 'ics');
       // A feed holding a good refresh token with no OAuth client to exchange it
       // at is the same class of mistake, and it is worth saying at boot rather
       // than after a tick: the Keeper sees WHICH settings are missing without
@@ -423,7 +496,9 @@ export function seedFeeds(db: DB, at: number): void {
       // work feed bound to nobody keeps reporting that first — the binding is
       // the more specific error, and a client that is merely absent is named by
       // its own settings anyway.
-      const missingClient = config.configured && !config.client;
+      // An ICS mirror has no OAuth client by design; only a Google feed can
+      // be configured and still have nowhere to exchange its token.
+      const missingClient = config.kind === 'google' && config.configured && !config.client;
       // Seeding runs at process start, which is the human act of restarting the
       // service — so it is also the moment a `disconnected` feed gets one more
       // chance. A pause is a deliberate choice and survives; a connection and
@@ -441,7 +516,9 @@ export function seedFeeds(db: DB, at: number): void {
       // same value arriving by another door. The env var is what the operator
       // has to go and edit anyway; its value is in their own drop-in.
       const nextError = unknownPerson
-        ? 'BURROW_CAL_WORK_PERSON names a person who is not in the house'
+        ? config.kind === 'ics'
+          ? `BURROW_CAL_ICS_${config.id.toUpperCase()}_PERSON names a person who is not in the house`
+          : 'BURROW_CAL_WORK_PERSON names a person who is not in the house'
         : missingClient
           ? missingClientMessage(config.id)
           : null;
@@ -488,5 +565,5 @@ export function ensureFeeds(db: DB, at: number = Date.now()): void {
   const count = db
     .query<{ n: number }, []>('SELECT COUNT(*) AS n FROM calendar_feeds')
     .get()!.n;
-  if (count < FEED_IDS.length) seedFeeds(db, at);
+  if (count < feedConfigs().length) seedFeeds(db, at);
 }

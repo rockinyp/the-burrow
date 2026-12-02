@@ -16,6 +16,7 @@ import type { DB } from '../../db.ts';
 import {
   anyConfigured,
   feedConfig,
+  feedConfigs,
   feedRow,
   liveFeeds,
   missingClientMessage,
@@ -31,9 +32,10 @@ import {
   type GoogleEvent,
 } from './google.ts';
 import { dayOf, shiftDay, startOfDay, tz } from './time.ts';
-import { FEED_IDS, type CalendarFeedId } from './types.ts';
+import { type CalendarFeedId } from './types.ts';
 import { keepWindow, missingTracked, type Fetched, type KeepInput } from './write/keep.ts';
 import { settleDue } from './write/settle.ts';
+import { expandIcs, fetchIcs, IcsError } from './ics.ts';
 
 export const WINDOW_BACK_DAYS = 30;
 export const WINDOW_FORWARD_DAYS = 60;
@@ -280,6 +282,9 @@ export function syncFeed(db: DB, feed: CalendarFeedId, at: number): Promise<Sync
 
 async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOutcome> {
   const config = feedConfig(feed);
+  // An ICS mirror: fetch, expand, mirror — the same window, the same
+  // transaction, no OAuth and no wall writes to reconcile.
+  if (config.kind === 'ics') return runIcsSync(db, feed, config, at);
   if (!config.configured || !config.refreshToken || !config.calendarId) {
     return { feed, result: 'dormant' };
   }
@@ -334,6 +339,47 @@ async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOu
 }
 
 /**
+ * One ICS mirror sync: the whole window, replaced in one transaction.
+ *
+ * The same contract the Google sync keeps — a deleted event, a moved event
+ * and a retitled event are all the same operation — with the fetch standing
+ * in for `events.list` and `expandIcs` doing the recurrence expansion an
+ * .ics file leaves to its reader. A revoked share link (401/403/404)
+ * disconnects the feed; anything else retries with backoff. There is no
+ * `keep`: the wall's own events live on the family feed, and a mirror is
+ * read-only by nature.
+ */
+async function runIcsSync(
+  db: DB,
+  feed: CalendarFeedId,
+  config: ReturnType<typeof feedConfig>,
+  at: number,
+): Promise<SyncOutcome> {
+  const row = feedRow(db, feed);
+  if (row?.state === 'paused') return { feed, result: 'paused' };
+  if (!config.url) return { feed, result: 'dormant' };
+  try {
+    const text = await fetchIcs(config.url);
+    const window = syncWindow(at);
+    const events = expandIcs(text, window);
+    const rows = events
+      .map((event) => toRow(feed, event))
+      .filter((item): item is EventRow => item !== null);
+    if (!replaceWindow(db, feed, rows, at)) return { feed, result: 'paused' };
+    return { feed, result: 'synced', events: rows.length };
+  } catch (error) {
+    const message = error instanceof IcsError ? error.message : 'the mirror fetch failed unexpectedly';
+    const kind = error instanceof IcsError ? error.kind : 'transient';
+    if (kind === 'permanent') {
+      markDisconnected(db, feed, message, at);
+      return { feed, result: 'disconnected', error: message };
+    }
+    markRetry(db, feed, message, at);
+    return { feed, result: 'retrying', error: message };
+  }
+}
+
+/**
  * The wall's own events the list left out, each asked for by id with the
  * family READ key (at most ten a tick). What a get says is read by the
  * reconcile rule; a failed get keeps the row there is.
@@ -362,20 +408,22 @@ async function fetchMissing(db: DB, token: string, calendarId: string, items: Go
 
 /** Which feeds this tick should actually reach for. */
 export function dueFeeds(db: DB, at: number): CalendarFeedId[] {
-  return FEED_IDS.filter((id) => {
-    if (!feedConfig(id).configured) return false;
-    const row = feedRow(db, id);
-    if (!row) return true;
-    if (row.state === 'paused' || row.state === 'disconnected') return false;
-    return row.next_attempt_at === null || row.next_attempt_at <= at;
-  });
+  return feedConfigs()
+    .map(({ id }) => id)
+    .filter((id) => {
+      if (!feedConfig(id).configured) return false;
+      const row = feedRow(db, id);
+      if (!row) return true;
+      if (row.state === 'paused' || row.state === 'disconnected') return false;
+      return row.next_attempt_at === null || row.next_attempt_at <= at;
+    });
 }
 
-/** One pass over both feeds. Exported so a test can drive it with a fake clock. */
+/** One pass over every feed. Exported so a test can drive it with a fake clock. */
 export async function tick(db: DB, at: number): Promise<SyncOutcome[]> {
   const outcomes: SyncOutcome[] = [];
   const due = new Set(dueFeeds(db, at));
-  for (const id of FEED_IDS) {
+  for (const { id } of feedConfigs()) {
     if (!due.has(id)) {
       const row = feedRow(db, id);
       const result: SyncOutcome['result'] = !feedConfig(id).configured
@@ -425,10 +473,11 @@ function logOutcome(outcome: SyncOutcome): void {
 export function dormantReason(): string | null {
   if (liveFeeds().length > 0) return null;
   return anyConfigured()
-    ? 'no configured feed has an OAuth client — set BURROW_CAL_CLIENT_ID and ' +
-      'BURROW_CAL_CLIENT_SECRET, or a per-feed pair like BURROW_CAL_WORK_CLIENT_ID ' +
-      'and BURROW_CAL_WORK_CLIENT_SECRET'
-    : 'neither feed has both a refresh token and a calendar id';
+    ? 'no configured feed can sync — a Google feed needs an OAuth client ' +
+      '(BURROW_CAL_CLIENT_ID and BURROW_CAL_CLIENT_SECRET, or a per-feed pair); ' +
+      'an ICS feed needs its BURROW_CAL_ICS_<NAME>_URL'
+    : 'no feed is configured: a Google feed needs a refresh token and a calendar id, ' +
+      'an ICS feed needs its BURROW_CAL_ICS_<NAME>_URL';
 }
 
 export function startCalendar(db: DB): void {

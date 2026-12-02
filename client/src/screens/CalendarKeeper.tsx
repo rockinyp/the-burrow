@@ -24,7 +24,20 @@ import { agoLabel, clockLabel } from './Calendar.tsx';
 /** The env drop-in that holds the Google credentials. Named, never read. */
 export const CALENDAR_DROP_IN = 'burrow.service.d/calendar.conf';
 
-const ROWS: CalendarFeedId[] = ['family', 'work'];
+/**
+ * The rows the Keeper's desk shows: the two Google feeds in their registry
+ * order, then every ICS mirror the server reports, in the server's order.
+ * The list is what the environment declares — a desk that hardcoded two
+ * feeds would hide a configured mirror the family is already reading.
+ */
+export function keeperRows(state: CalendarState): CalendarFeedId[] {
+  const known = new Set<CalendarFeedId>(['family', 'work']);
+  const ordered: CalendarFeedId[] = ['family', 'work'];
+  for (const feed of state.feeds) {
+    if (!known.has(feed.id)) ordered.push(feed.id);
+  }
+  return ordered;
+}
 
 export function canOpenCalendarKeeper(role: Person['role']): boolean {
   return role === 'admin';
@@ -86,7 +99,8 @@ export function FeedRow({
   pending: string | null;
   onAction: (feed: CalendarFeed, action: CalendarFeedAction) => void;
 }) {
-  const fallback = id === 'family' ? 'Family' : 'Work';
+  const fallback =
+    id === 'family' ? 'Family' : id === 'work' ? 'Work' : id.charAt(0).toUpperCase() + id.slice(1);
   return (
     <li className="card cal-keeper-feed" data-feed={id}>
       <div className="cal-keeper-feed-head">
@@ -160,7 +174,7 @@ export function CalendarKeeperView({
           </p>
         ) : null}
         <ul className="cal-keeper-feeds">
-          {ROWS.map((id) => (
+          {keeperRows(state).map((id) => (
             <FeedRow
               id={id}
               feed={state.feeds.find((feed) => feed.id === id) ?? null}

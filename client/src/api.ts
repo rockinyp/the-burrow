@@ -1075,7 +1075,13 @@ export type GroceryWidget = { needs: number };
 
 // ── The Calendar (module `calendar`) — THE SHARED CONTRACT. The server module and both client
 // lanes build against exactly these shapes; change them here first, never in a lane. ──
-export type CalendarFeedId = 'family' | 'work';
+/**
+ * The two Google feeds, plus any ICS mirror feed the server's environment
+ * declares (BURROW_CAL_ICS_<NAME>_URL, lowercased id). The literals stay the
+ * type-checked knowns; `(string & {})` admits a configured mirror while the
+ * server still validates every id against the configured feeds.
+ */
+export type CalendarFeedId = 'family' | 'work' | (string & {});
 export type CalendarFeedState = 'not_connected' | 'connected' | 'disconnected' | 'paused';
 export type CalendarFeed = {
   id: CalendarFeedId;
@@ -2162,6 +2168,11 @@ export type PensieveWallDay = { status: PensieveStatus; asOf: string | null; dat
 export type PensieveWallYearDay = { status: PensieveStatus; date: string; year: number; ago: string; items: PensieveWallPhoto[] };
 
 /** Every module's home widget, keyed by module id. A missing key is a module this person cannot read. */
+// ── The Thankful Jar (module `thanks`) — THE SHARED CONTRACT ──
+export type ThanksNote = { id: string; body: string; author: string; created_at: string; mine: boolean };
+export type ThanksJar = { week: string; review_day: boolean; notes: ThanksNote[]; count: number };
+export type ThanksHistoryWeek = { week: string; revealed_at: string | null; notes: ThanksNote[] };
+
 export type HomeWidgets = {
   christmas?: ChristmasWidget;
   pensieve?: PensieveWidget;
@@ -2174,6 +2185,7 @@ export type HomeWidgets = {
   copywork?: CopyworkWidget;
   map?: MapWidget;
   training?: TrainingWidget | null;
+  thanks?: { count: number; week: string; review_day: boolean };
   devotions?: DevotionsWidget;
   school?: SchoolWidget | null;
   tasks?: TasksToday & { koin_asks_waiting?: number };
@@ -3332,6 +3344,17 @@ export const api = {
   calendarToday: () => call<CalendarDayView>('/api/m/calendar/today'),
   /** Keeper only. */
   calendarKeeper: () => call<CalendarState>('/api/m/calendar/keeper'),
+  thanks: () => call<{ jar: ThanksJar; me: string | null }>('/api/m/thanks/jar'),
+  thanksHistory: () => call<{ weeks: ThanksHistoryWeek[] }>('/api/m/thanks/history'),
+  thanksAdd: (note: string) => call<{ note: ThanksNote; jar: ThanksJar }>('/api/m/thanks/notes', {
+    method: 'POST',
+    body: JSON.stringify({ note }),
+  }),
+  thanksRemove: (id: string) => call<{ jar: ThanksJar }>(`/api/m/thanks/notes/${id}`, { method: 'DELETE' }),
+  thanksReveal: (week: string) => call<{ revealed: number; jar: ThanksJar }>('/api/m/thanks/reveal', {
+    method: 'POST',
+    body: JSON.stringify({ week }),
+  }),
   /** Keeper only: pause clears the feed's events and stops syncing; resume syncs at once. */
   calendarFeedAction: (id: CalendarFeedId, action: 'pause' | 'resume' | 'sync') =>
     call<CalendarFeed>(`/api/m/calendar/feeds/${id}/${action}`, { method: 'POST' }),
