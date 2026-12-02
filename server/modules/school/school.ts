@@ -408,6 +408,26 @@ export async function schoolPanelApi(ctx: PanelApiCtx): Promise<Response | null>
     const sheet = who ? sheetFor(db, who, weekOf) : null;
     return json({ sheet: sheet ? sheetView(db, sheet.id, null) : null, week_of: weekOf });
   }
+  if (subPath === '/open' && method === 'POST') {
+    fromTheWall(ctx.ip);
+    const body = await ctx.body<{ student?: unknown; pin?: unknown }>();
+    if (typeof body.student !== 'string' || !body.student) throw badRequest('name whose sheet');
+    if (typeof body.pin !== 'string') throw badRequest('a PIN is four digits');
+    const opened = await openWall(db, body.student, body.pin);
+    if (!opened || typeof opened !== 'object' || !('state' in opened) || opened.state !== 'open') {
+      return json({ refused: opened ?? { state: 'wrong_pin' } });
+    }
+    const wall = opened as unknown as { user_id: string };
+    const sheet = sheetFor(db, body.student, thisWeekOf());
+    if (!sheet) return json({ sheet: null });
+    // The student opens their own sheet; a parent's PIN opens any student's.
+    const student = getUser(db, body.student);
+    if (!student) throw notFound('there is no such student');
+    if (student.id !== wall.user_id && student.role !== 'admin') {
+      return json({ refused: { state: 'wrong_pin' } });
+    }
+    return json({ sheet: sheetView(db, sheet.id, null) });
+  }
   if ((subPath === '/check' || subPath === '/uncheck') && method === 'POST') {
     fromTheWall(ctx.ip);
     const body = await ctx.body<{ student?: unknown; pin?: unknown; cell?: unknown }>();

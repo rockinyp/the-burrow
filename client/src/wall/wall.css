@@ -423,41 +423,170 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 @keyframes wall-turn { to { transform: rotate(360deg); } }
 @keyframes wall-shine { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--line) 12%, transparent); } }
 
+/* The School Sheets on the wall: roster → PIN → full sheet (the Tasks pattern).
+   Full-screen like Tasks: the pane fills the view-body, hint at the foot. */
 
-/* The School page on the FAMILY door: six sheets, two rows of three. */
-
-.wall-school-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+/* the roster: cards filling the pane */
+.wall-school-roster {
   height: 100%;
-  align-content: start;
-}
-
-.wall-school-grid[data-count="1"], .wall-school-grid[data-count="2"] {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-}
-
-.wall-school-card {
-  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-height: 0;
-  overflow: hidden;
+  gap: 8px;
 }
 
-.wall-school-head {
+.wall-school-kids {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.wall-school-kid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 14px 20px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.wall-school-kid .wall-person { grid-row: 1 / 4; width: 96px; height: 96px; }
+
+.wall-school-kid-name { font-size: 34px; font-weight: 700; align-self: end; }
+
+/* the count: N big and dark, "of M this week" smaller and muted (the Tasks shape) */
+.wall-school-kid-count {
+  align-self: start;
+  font-size: 20px;
+  color: var(--news-ink-2, #8a7f6c);
+  line-height: 1.1;
+  padding-top: 4px;
+}
+
+.wall-school-kid-count b {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--news-ink, #2c2418);
+}
+
+.wall-school-kid-count .all-done { font-size: 26px; font-weight: 700; color: var(--done, #3e7d4f); }
+
+.wall-school-kid-open {
+  grid-column: 2;
+  align-self: end;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--accent, #7a5c2e);
+}
+
+/* the hint lives at the foot, like Tasks */
+.wall-school-hint {
+  flex: none;
+  font-size: 20px;
+  font-style: italic;
+  color: var(--news-ink-2, #8a7f6c);
+  margin: 0;
+  text-align: center;
+}
+
+/* the PIN pad */
+.wall-school-pin {
+  height: 100%;
+  margin: auto;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.wall-school-pin .wall-school-hint { order: 2; }
+
+.wall-school-pad {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.wall-school-pin-dots {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  justify-content: center;
+}
+
+.wall-school-pin-dots span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2.5px solid var(--news-ink, #2c2418);
+  background: transparent;
+}
+
+.wall-school-pin-dots span[data-filled] { background: var(--news-ink, #2c2418); }
+
+.wall-school-pad-row {
+  display: grid;
+  grid-template-columns: repeat(3, 116px);
+  gap: 12px;
+}
+
+.wall-school-key {
+  height: 84px;
+  border-radius: 14px;
+  border: 2px solid var(--news-ink, #2c2418);
+  background: var(--card-2, #fbf7ec);
+  font: inherit;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--news-ink, #2c2418);
+  cursor: pointer;
+}
+
+.wall-school-key:disabled { opacity: 0.5; cursor: default; }
+.wall-school-key-back, .wall-school-key-out { font-size: 24px; }
+
+/* the open sheet: fills the pane, tall rows, big readable cells */
+.wall-school-open {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wall-school-open-head {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
 }
 
-.wall-school-name { font-size: 22px; flex: 1; }
+.wall-school-back {
+  font: inherit;
+  font-size: 22px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  border: 1.5px solid var(--news-rule, #2c2418);
+  background: var(--card-2, #fbf7ec);
+  color: var(--news-ink, #2c2418);
+  cursor: pointer;
+}
+
+.wall-school-open-head .wall-person { width: 72px; height: 72px; }
+.wall-school-open-name { font-size: 38px; flex: 1; color: var(--news-ink, #2c2418); }
 
 .wall-school-ring {
-  width: 58px;
-  height: 58px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -465,62 +594,82 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 
 .wall-school-ring span {
-  width: 42px;
-  height: 42px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   background: var(--card, #fffdf7);
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 20px;
+  color: var(--news-ink, #2c2418);
 }
 
-.wall-school-due { font-size: 16px; color: var(--news-ink-2, #8a7f6c); margin: 0 0 4px; }
+.wall-school-open-count { flex: none; font-size: 24px; color: var(--news-ink-2, #8a7f6c); margin: 0; }
 
-.wall-school-items {
+.wall-school-problem {
+  flex: none;
+  font-size: 20px;
+  color: #8a2f2f;
+  margin: 0;
+}
+
+.wall-school-open-items {
+  flex: 1;
   list-style: none;
   margin: 0;
   padding: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
-.wall-school-item {
+.wall-school-open-item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  gap: 20px;
+  border-top: 1.5px solid var(--line, #e2d9c6);
+  padding: 8px 0;
+}
+
+.wall-school-open-subject {
+  flex: none;
+  width: 34%;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--news-ink, #2c2418);
+}
+
+.wall-school-open-cells {
+  display: flex;
   gap: 10px;
-  border-top: 1px solid var(--line, #e2d9c6);
-  padding-top: 4px;
-}
-
-.wall-school-subject { font-weight: 700; font-size: 18px; min-width: 0; flex: none; max-width: 40%; }
-
-.wall-school-cells {
-  display: flex;
-  gap: 5px;
   flex-wrap: wrap;
 }
 
-.wall-school-cell {
-  min-width: 42px;
-  min-height: 42px;
-  padding: 2px 6px;
-  border-radius: 8px;
-  border: 1.5px solid var(--line, #e2d9c6);
+/* readable cells: dark ink on cream (not-done), cream on green (done) */
+.wall-school-open-cell {
+  min-width: 68px;
+  min-height: 68px;
+  border-radius: 12px;
+  border: 2px solid var(--news-ink, #2c2418);
   background: var(--card-2, #fbf7ec);
+  font: inherit;
+  font-size: 26px;
   font-weight: 700;
-  font-size: 17px;
+  color: var(--news-ink, #2c2418);
+  cursor: pointer;
   display: inline-grid;
   place-items: center;
   text-align: center;
 }
 
-.wall-school-cell[data-done="true"] {
+.wall-school-open-cell[data-done="true"] {
   background: var(--jewel, #1f3a2e);
   color: var(--on-jewel, #f2ead8);
   border-color: var(--jewel, #1f3a2e);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }
+
+.wall-school-open-cell:disabled { opacity: 0.55; cursor: default; }

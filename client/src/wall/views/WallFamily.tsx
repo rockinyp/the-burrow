@@ -114,7 +114,7 @@ export function WallFamily({
       </div>
       <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
         <WallFit className="wall-family-school" label="The School Sheets" whole>
-          <WallSchool sheets={blocks.school?.sheets ?? []} />
+          <WallSchool sheets={blocks.school?.sheets ?? []} people={blocks.pensieve?.people?.map((person) => ({ id: person.id, name: person.name })) ?? []} />
         </WallFit>
       </div>
     </div>

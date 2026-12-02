@@ -1,68 +1,212 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SchoolSheet } from '../../api.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
 
 /**
- * THE SCHOOL SHEETS on the wall: the FAMILY door's second page. Each student's
- * week — subject rows and their check-off cells, live from the school block —
- * with the Thursday ring beside the name. Two rows of three (six students),
- * each cell a touch target at the 64px contract minimum.
+ * THE SCHOOL SHEETS on the wall (FAMILY door, second page) — the Tasks
+ * pattern, not a grid of everything:
  *
- * The wall writes nothing here: checking a cell is the kid's PIN door. This
- * page is the family's schoolwork at a glance — who's done, who's mid-week.
+ * 1. The roster: every student's card — face, name, and how many boxes they
+ *    have LEFT this week ("3 left of 33 this week").
+ * 2. A tap on a face opens that student's own PIN pad (their Tasks PIN —
+ *    the same four digits, so nothing new to remember).
+ * 3. The PIN opens their sheet FULL SCREEN: every subject a tall row, its
+ *    check-off cells big enough for a finger at arm's length, one tap to
+ *    check or uncheck, the ring and counts following live.
  */
 
-function ring(pct: number): string {
-  return `conic-gradient(var(--done, #3e7d4f) ${pct}%, var(--line, #e2d9c6) 0)`;
-}
+const PIN_LENGTH = 4;
 
-function SheetCard({ sheet }: { sheet: SchoolSheet }) {
-  const due = new Date(`${sheet.due_day}T12:00:00Z`).toLocaleDateString(undefined, {
-    month: 'short', day: 'numeric',
-  });
+type WallPerson = { id: string; name: string };
+
+type PinState =
+  | { phase: 'entering'; pin: string }
+  | { phase: 'wrong' };
+
+export function WallSchool({
+  sheets,
+  people,
+}: {
+  sheets: readonly SchoolSheet[];
+  people: readonly WallPerson[];
+}) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [pin, setPin] = useState('');
+  const [sheet, setSheet] = useState<SchoolSheet | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const ordered = useMemo(
+    () =>
+      [...sheets]
+        .map((one) => ({ sheet: one, person: people.find((person) => person.id === one.student.id) }))
+        .sort((a, b) => (a.person?.name ?? a.sheet.student.name).localeCompare(b.person?.name ?? b.sheet.student.name)),
+    [sheets, people],
+  );
+
+  const reload = useCallback((studentId: string) => {
+    fetch(`/api/panel/m/school/sheet?student=${encodeURIComponent(studentId)}`)
+      .then((res) => res.json() as Promise<{ sheet: SchoolSheet | null }>)
+      .then((next) => setSheet(next.sheet))
+      .catch(() => setProblem('The sheet did not answer.'));
+  }, []);
+
+  // A full PIN opens the sheet; partial PINs wait.
+  useEffect(() => {
+    if (!chosen || pin.length < PIN_LENGTH || sheet) return;
+    setBusy(true);
+    fetch('/api/panel/m/school/open', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ student: chosen, pin }),
+    })
+      .then(async (res) => {
+        const body = (await res.json()) as { sheet?: SchoolSheet | null; refused?: unknown };
+        if (body && typeof body === 'object' && 'refused' in body) {
+          setProblem('That PIN was not right.');
+          setPin('');
+          return;
+        }
+        if (body.sheet) {
+          setSheet(body.sheet);
+          setProblem(null);
+        } else {
+          setProblem('No sheet for this week.');
+        }
+      })
+      .catch((error: unknown) => setProblem(String((error as Error).message)))
+      .finally(() => setBusy(false));
+  }, [chosen, pin, sheet]);
+
+  // ── the roster ────────────────────────────────────────────────────────────
+  if (!chosen) {
+    return (
+      <div className="wall-school-roster">
+        <div className="wall-school-kids">
+          {ordered.map(({ sheet: one, person }) => {
+            const name = person?.name ?? one.student.name;
+            const left = one.cells_total - one.cells_done;
+            return (
+              <button
+                type="button"
+                key={one.id}
+                className="wall-school-kid card"
+                onClick={() => { setChosen(one.student.id); setPin(''); setProblem(null); setSheet(null); }}
+              >
+                <PersonMark shape="avatar" id={one.student.id} glyph={name.slice(0, 1)} />
+                <span className="wall-school-kid-name">{name}</span>
+                <span className="wall-school-kid-count">
+                  {one.cells_total === 0
+                    ? 'no schoolwork this week'
+                    : left === 0
+                      ? <span className="all-done">all done this week!</span>
+                      : <><b>{left} left</b> of {one.cells_total} this week</>}
+                </span>
+                <span className="wall-school-kid-open">Tap my face to open ›</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="wall-school-hint">Tap your face, then your PIN, to open your schoolwork.</p>
+      </div>
+    );
+  }
+
+  const student = ordered.find(({ sheet: one }) => one.student.id === chosen);
+  const name = student?.person?.name ?? student?.sheet.student.name ?? 'your';
+
+  // ── the PIN pad ──────────────────────────────────────────────────────────
+  if (!sheet) {
+    return (
+      <div className="wall-school-pin card">
+        <p className="wall-school-hint">{name}’s schoolwork — enter your PIN.</p>
+        {problem ? <p role="alert" className="wall-school-problem">{problem}</p> : null}
+        <div className="wall-school-pad">
+          <p className="wall-school-pin-dots" aria-hidden="true">
+            {Array.from({ length: PIN_LENGTH }, (_, i) => (
+              <span key={i} data-filled={i < pin.length ? '' : undefined} />
+            ))}
+          </p>
+          <div className="wall-school-pad-row">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
+              <button key={digit} type="button" className="wall-school-key" disabled={busy} onClick={() => setPin((current) => (current.length < PIN_LENGTH ? current + digit : current))}>
+                {digit}
+              </button>
+            ))}
+          </div>
+          <div className="wall-school-pad-row">
+            <button type="button" className="wall-school-key wall-school-key-0" disabled={busy} onClick={() => setPin((current) => (current.length < PIN_LENGTH ? current + '0' : current))}>0</button>
+            <button type="button" className="wall-school-key wall-school-key-back" disabled={busy} onClick={() => setPin((current) => current.slice(0, -1))}>⌫</button>
+            <button type="button" className="wall-school-key wall-school-key-out" disabled={busy} onClick={() => { setChosen(null); setPin(''); setProblem(null); }}>Not me</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── the open sheet ───────────────────────────────────────────────────────
+  const left = sheet.cells_total - sheet.cells_done;
+  const pct = sheet.progress;
+
+  const toggle = (cellId: string, done: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    fetch(`/api/panel/m/school/${done ? 'uncheck' : 'check'}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ student: sheet.student.id, pin, cell: cellId }),
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`the wall refused (${res.status})`);
+        reload(sheet.student.id);
+      })
+      .catch((error: unknown) => setProblem(String((error as Error).message)))
+      .finally(() => setBusy(false));
+  };
+
   return (
-    <div className="wall-school-card card" data-school-sheet={sheet.id}>
-      <div className="wall-school-head">
-        <PersonMark shape="avatar" id={sheet.student.id} />
-        <b className="wall-school-name">{sheet.student.name}</b>
+    <div className="wall-school-open">
+      <header className="wall-school-open-head">
+        <button type="button" className="wall-school-back card" onClick={() => { setChosen(null); setPin(''); setSheet(null); setProblem(null); }}>
+          ‹ Everyone
+        </button>
+        <PersonMark shape="avatar" id={sheet.student.id} glyph={sheet.student.name.slice(0, 1)} />
+        <b className="wall-school-open-name">{sheet.student.name}</b>
         <span
           className="wall-school-ring"
-          style={{ background: ring(sheet.progress) }}
-          aria-label={`${sheet.progress}% of this week's boxes are checked`}
+          style={{ background: `conic-gradient(var(--done, #3e7d4f) ${pct}%, var(--line, #e2d9c6) 0)` }}
+          aria-label={`${pct}% checked this week`}
         >
-          <span>{sheet.progress}%</span>
+          <span>{pct}%</span>
         </span>
-      </div>
-      <p className="wall-school-due">
-        {sheet.cells_done}/{sheet.cells_total} boxes · due {due}
+      </header>
+      <p className="wall-school-open-count">
+        {left === 0
+          ? 'All done — Dad checks before Shabbat dinner!'
+          : `${left} boxes left · due ${new Date(`${sheet.due_day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'long' })} night`}
       </p>
-      <ul className="wall-school-items">
+      {problem ? <p role="alert" className="wall-school-problem">{problem}</p> : null}
+      <ul className="wall-school-open-items">
         {sheet.items.map((item) => (
-          <li className="wall-school-item" key={item.id}>
-            <span className="wall-school-subject">{item.subject}</span>
-            <span className="wall-school-cells">
+          <li className="wall-school-open-item" key={item.id}>
+            <span className="wall-school-open-subject">{item.subject}</span>
+            <span className="wall-school-open-cells">
               {item.cells.map((cell) => (
-                <span key={cell.id} className="wall-school-cell" data-done={cell.done ? 'true' : 'false'}>
+                <button
+                  type="button"
+                  key={cell.id}
+                  className={`wall-school-open-cell${cell.done ? ' is-done' : ''}`}
+                  data-done={cell.done ? 'true' : 'false'}
+                  disabled={busy}
+                  onClick={() => toggle(cell.id, cell.done)}
+                >
                   {cell.label}
-                </span>
+                </button>
               ))}
             </span>
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** The School page: every student's sheet for the week, in family order. */
-export function WallSchool({ sheets }: { sheets: readonly SchoolSheet[] }) {
-  const ordered = useMemo(() => [...sheets].sort((a, b) => a.student.name.localeCompare(b.student.name)), [sheets]);
-  if (ordered.length === 0) {
-    return <p className="wall-pane-empty">No school sheets are on the wall this week.</p>;
-  }
-  return (
-    <div className="wall-school-grid" data-count={ordered.length}>
-      {ordered.map((sheet) => <SheetCard key={sheet.id} sheet={sheet} />)}
     </div>
   );
 }
