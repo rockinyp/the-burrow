@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { SchoolSheet } from '../../api.ts';
-import { PersonMark } from '../people/match.ts';
-import { WallFit } from './WallFit.tsx';
+import { PersonMark } from '../people/PersonMark.tsx';
 
 /**
  * THE SCHOOL SHEETS on the wall: the FAMILY door's second page. Each student's
