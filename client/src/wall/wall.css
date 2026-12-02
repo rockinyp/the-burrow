@@ -424,9 +424,10 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 @keyframes wall-shine { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--line) 12%, transparent); } }
 
 /* The School Sheets on the wall: roster → PIN → full sheet (the Tasks pattern).
-   Full-screen like Tasks: the pane fills the view-body, hint at the foot. */
+   Full-screen like Tasks: the pane fills the view-body, hint at the foot.
+   Colors use the wall's REAL theme tokens (--ink, --surface, --on-bg, --line). */
 
-/* the roster: cards filling the pane */
+/* the roster: Tasks' .zw-grid shape — 3 columns, 2 rows */
 .wall-school-roster {
   height: 100%;
   display: flex;
@@ -437,9 +438,9 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-school-kids {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  grid-template-rows: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 22px 4px;
 }
 
 .wall-school-kid {
@@ -447,8 +448,8 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto 1fr;
   align-items: center;
-  gap: 2px 16px;
-  padding: 14px 20px;
+  gap: 2px 18px;
+  padding: 14px 22px;
   text-align: left;
   font: inherit;
   color: inherit;
@@ -457,13 +458,13 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 
 .wall-school-kid .wall-person { grid-row: 1 / 4; width: 96px; height: 96px; }
 
-.wall-school-kid-name { font-size: 34px; font-weight: 700; align-self: end; }
+.wall-school-kid-name { font-size: 34px; font-weight: 700; align-self: end; color: var(--ink, #2c2418); }
 
 /* the count: N big and dark, "of M this week" smaller and muted (the Tasks shape) */
 .wall-school-kid-count {
   align-self: start;
   font-size: 20px;
-  color: var(--news-ink-2, #8a7f6c);
+  color: var(--ink-2, #8a7f6c);
   line-height: 1.1;
   padding-top: 4px;
 }
@@ -471,17 +472,17 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-school-kid-count b {
   font-size: 34px;
   font-weight: 700;
-  color: var(--news-ink, #2c2418);
+  color: var(--ink, #2c2418);
 }
 
-.wall-school-kid-count .all-done { font-size: 26px; font-weight: 700; color: var(--done, #3e7d4f); }
+.wall-school-kid-count .all-done { font-size: 26px; font-weight: 700; color: #3e7d4f; }
 
 .wall-school-kid-open {
   grid-column: 2;
   align-self: end;
   font-size: 16px;
   font-style: italic;
-  color: var(--accent, #7a5c2e);
+  color: var(--gold-ink, #7a5c2e);
 }
 
 /* the hint lives at the foot, like Tasks */
@@ -489,7 +490,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   flex: none;
   font-size: 20px;
   font-style: italic;
-  color: var(--news-ink-2, #8a7f6c);
+  color: var(--on-bg-2, #d8cfa8);
   margin: 0;
   text-align: center;
 }
@@ -507,10 +508,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   text-align: center;
 }
 
-.wall-school-pin .wall-school-hint { order: 2; }
-
 .wall-school-pad {
-  order: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -528,11 +526,11 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2.5px solid var(--news-ink, #2c2418);
+  border: 2.5px solid var(--ink, #2c2418);
   background: transparent;
 }
 
-.wall-school-pin-dots span[data-filled] { background: var(--news-ink, #2c2418); }
+.wall-school-pin-dots span[data-filled] { background: var(--ink, #2c2418); }
 
 .wall-school-pad-row {
   display: grid;
@@ -543,19 +541,19 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-school-key {
   height: 84px;
   border-radius: 14px;
-  border: 2px solid var(--news-ink, #2c2418);
-  background: var(--card-2, #fbf7ec);
+  border: 2px solid var(--ink, #2c2418);
+  background: var(--surface, #fbf7ec);
   font: inherit;
   font-size: 38px;
   font-weight: 700;
-  color: var(--news-ink, #2c2418);
+  color: var(--ink, #2c2418);
   cursor: pointer;
 }
 
 .wall-school-key:disabled { opacity: 0.5; cursor: default; }
 .wall-school-key-back, .wall-school-key-out { font-size: 24px; }
 
-/* the open sheet: fills the pane, tall rows, big readable cells */
+/* the open sheet: fills the pane, subjects in TWO columns so nothing scrolls off */
 .wall-school-open {
   height: 100%;
   display: flex;
@@ -575,14 +573,14 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   font-size: 22px;
   padding: 12px 22px;
   border-radius: 10px;
-  border: 1.5px solid var(--news-rule, #2c2418);
-  background: var(--card-2, #fbf7ec);
-  color: var(--news-ink, #2c2418);
+  border: 1.5px solid var(--line, #b39a55);
+  background: var(--surface, #fbf7ec);
+  color: var(--ink, #2c2418);
   cursor: pointer;
 }
 
 .wall-school-open-head .wall-person { width: 72px; height: 72px; }
-.wall-school-open-name { font-size: 38px; flex: 1; color: var(--news-ink, #2c2418); }
+.wall-school-open-name { font-size: 38px; flex: 1; color: var(--ink, #2c2418); }
 
 .wall-school-ring {
   width: 84px;
@@ -597,20 +595,20 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  background: var(--card, #fffdf7);
+  background: var(--surface, #fffdf7);
   display: grid;
   place-items: center;
   font-weight: 700;
   font-size: 20px;
-  color: var(--news-ink, #2c2418);
+  color: var(--ink, #2c2418);
 }
 
-.wall-school-open-count { flex: none; font-size: 24px; color: var(--news-ink-2, #8a7f6c); margin: 0; }
+.wall-school-open-count { flex: none; font-size: 24px; color: var(--on-bg-2, #d8cfa8); margin: 0; }
 
 .wall-school-problem {
   flex: none;
   font-size: 20px;
-  color: #8a2f2f;
+  color: #f0b8b8;
   margin: 0;
 }
 
@@ -619,26 +617,28 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+  align-content: start;
 }
 
 .wall-school-open-item {
   display: flex;
   align-items: center;
-  gap: 20px;
-  border-top: 1.5px solid var(--line, #e2d9c6);
+  gap: 18px;
+  border-top: 1.5px solid var(--line, #b39a55);
   padding: 8px 0;
 }
 
 .wall-school-open-subject {
   flex: none;
-  width: 34%;
-  font-size: 28px;
+  width: 42%;
+  font-size: 26px;
   font-weight: 700;
-  color: var(--news-ink, #2c2418);
+  color: var(--ink, #2c2418);
 }
 
 .wall-school-open-cells {
@@ -647,17 +647,17 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   flex-wrap: wrap;
 }
 
-/* readable cells: dark ink on cream (not-done), cream on green (done) */
+/* readable cells: dark ink on the wall's cream surface; done = deep green + cream */
 .wall-school-open-cell {
-  min-width: 68px;
-  min-height: 68px;
+  min-width: 64px;
+  min-height: 64px;
   border-radius: 12px;
-  border: 2px solid var(--news-ink, #2c2418);
-  background: var(--card-2, #fbf7ec);
+  border: 2px solid var(--ink, #2c2418);
+  background: var(--surface, #fbf7ec);
   font: inherit;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
-  color: var(--news-ink, #2c2418);
+  color: var(--ink, #2c2418);
   cursor: pointer;
   display: inline-grid;
   place-items: center;
@@ -665,9 +665,9 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 
 .wall-school-open-cell[data-done="true"] {
-  background: var(--jewel, #1f3a2e);
-  color: var(--on-jewel, #f2ead8);
-  border-color: var(--jewel, #1f3a2e);
+  background: var(--bg-2, #1f3a2e);
+  color: var(--on-bg-2, #f2ead8);
+  border-color: var(--bg-2, #1f3a2e);
   text-decoration: line-through;
   text-decoration-thickness: 2px;
 }

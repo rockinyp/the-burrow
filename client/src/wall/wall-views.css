@@ -170,6 +170,8 @@
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 28px;
 }
+/* The School sheets fill the whole page (the Tasks pattern) — no side column. */
+.wall-family-more > * { grid-column: 1 / -1; }
 .wall-family-side {
   display: grid;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);

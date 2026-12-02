@@ -15,7 +15,6 @@ import { TasksWall } from '../../screens/TasksWall.tsx';
 import { TellyPanelSection } from '../../screens/Panel.tsx';
 import { zoneWallScreen, type ZoneWallScreen } from '../../zone-mode.ts';
 import type { WallPanel } from '../contract.ts';
-import { WallFit } from './WallFit.tsx';
 import { WallSchool } from './WallSchool.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
 import type { WallAutoView } from './auto-view.ts';
@@ -113,9 +112,7 @@ export function WallFamily({
         ) : <p className="wall-pane-empty">No task lists are on the wall today.</p>}
       </div>
       <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
-        <WallFit className="wall-family-school" label="The School Sheets" whole>
-          <WallSchool sheets={blocks.school?.sheets ?? []} people={blocks.pensieve?.people?.map((person) => ({ id: person.id, name: person.name })) ?? []} />
-        </WallFit>
+        <WallSchool sheets={blocks.school?.sheets ?? []} people={blocks.pensieve?.people?.map((person) => ({ id: person.id, name: person.name })) ?? []} />
       </div>
     </div>
   );
