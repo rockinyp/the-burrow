@@ -4,9 +4,10 @@ services:
       context: .
       network: host
     container_name: the-burrow
+    # Host networking: the burrow reaches Home Assistant on the same host
+    # (the bridge network could not route to it) and keeps serving on 7780.
+    network_mode: host
     user: "${UID:-1000}:${GID:-1000}"
-    ports:
-      - "7780:7780"
     volumes:
       - ./var:/app/var
       # If you prefer a host bind mount instead of a named Docker volume:

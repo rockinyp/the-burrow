@@ -3769,6 +3769,8 @@ export const api = {
         calendar?: CalendarDayView;
         telly?: TellyPanelBlock;
         typing?: TypingPanelBlock;
+        /** Every student's sheet for this week (the school module's panel block). */
+        school?: { week_of: string; sheets: SchoolSheet[] };
         pensieve?: PensievePanelBlock;
       };
     }>('/api/panel'),
