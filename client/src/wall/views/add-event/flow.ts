@@ -121,14 +121,14 @@ export function failureOf(error: unknown): Answer | { pin: string } | { words: s
     return { pin: /PIN/.test(message) ? 'Your PIN timed out. Enter it again.' : `${message[0]!.toUpperCase()}${message.slice(1)}.` };
   }
   if (typeof failed?.status !== 'number' || failed.status >= 500) return { lost: true };
-  return { words: 'The wall could not reach the Burrow. Nothing changed.' };
+  return { words: 'The wall could not reach Schmoyer HQ. Nothing changed.' };
 }
 
 /** A lost answer's words: it may have happened, so it is never told as fact, and Check again sends the same one. */
 export const LOST_WORDS: Readonly<Record<'add' | 'change' | 'remove', string>> = {
-  add: "The wall lost the Burrow's answer, so it may be on the calendar. Check again: it is never added twice.",
-  change: "The wall lost the Burrow's answer, so it may have changed. Check again.",
-  remove: "The wall lost the Burrow's answer, so it may be off the calendar. Check again.",
+  add: "The wall lost Schmoyer HQ's answer, so it may be on the calendar. Check again: it is never added twice.",
+  change: "The wall lost Schmoyer HQ's answer, so it may have changed. Check again.",
+  remove: "The wall lost Schmoyer HQ's answer, so it may be off the calendar. Check again.",
 };
 
 /** Which kind of screen an answer ends on. */

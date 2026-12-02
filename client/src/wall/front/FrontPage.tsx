@@ -1,5 +1,5 @@
 /**
- * The Daily Burrow (run ISA wall-kit F5, ISC-40 to ISC-51,
+ * Schmoyer HQ (run ISA wall-kit F5, ISC-40 to ISC-51,
  * ISC-108 to ISC-114, ISC-129 to ISC-131, ISC-154): lane F's file.
  *
  * The shell mounts this once, as a layer over the home board, only while the

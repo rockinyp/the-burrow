@@ -1,7 +1,7 @@
 /**
  * THE DAY (ISC-29, ISC-33): today's calendar with its who-is-home line, the
  * Pensieve's photos, Today's Bread, and the house list: groceries, the post,
- * copywork and the Christmas stickers. Each is the Burrow's existing wall
+ * copywork and the Christmas stickers. Each is Schmoyer HQ's existing wall
  * section, hosted in a pane that fits it to the screen (ISC-2). The wall's
  * calendar block holds today only, so today is what shows (ISA decision
  * 2026-11-21 15:30; the coming days are pass 2).

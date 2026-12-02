@@ -144,7 +144,7 @@ export function WallAddEvent({ onDone }: WallAddEventProps) {
     } catch {
       if (stale()) return;
       setPin('');
-      setPinWords('The wall could not reach the Burrow. Try again.');
+      setPinWords('The wall could not reach Schmoyer HQ. Try again.');
     }
   };
 

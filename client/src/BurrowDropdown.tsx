@@ -1,5 +1,5 @@
 /**
- * THE BURROW'S OWN DROPDOWN — a cream list that opens under its button, in the
+ * SCHMOYER HQ'S OWN DROPDOWN — a cream list that opens under its button, in the
  * house style, instead of a native `<select>` (Alex, 2026-11-02: "not the iOS
  * built-in"). Built for the prayer pages' phone choosers (the GC group chooser
  * and the Family page's person-or-list chooser), and fit for any other short

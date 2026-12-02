@@ -39,5 +39,5 @@ export function typedDish(value: string): string {
 /** The error a request ended in, as words for the page. */
 export function dinnerProblem(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
-  return 'The Burrow did not answer. Try again.';
+  return 'Schmoyer HQ did not answer. Try again.';
 }

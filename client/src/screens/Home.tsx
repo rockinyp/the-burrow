@@ -68,7 +68,7 @@ export function Home({ me, go }: Props) {
   return (
     <div className={`home${young ? ' home-young' : ''}`} data-home-young={young ? 'true' : 'false'}>
       <div className="home-top touch-only">
-        <p className="home-wordmark">The <b>Burrow</b></p>
+        <p className="home-wordmark">Schmoyer <b>HQ</b></p>
       </div>
 
       <header className="home-greet">

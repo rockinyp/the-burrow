@@ -217,7 +217,7 @@ export function VerseOrder({ slug, go }: { slug: string; go: (to: string) => voi
       },
       () => {
         if (!live.current) return;
-        setStatus('Not saved: that move did not reach the Burrow. Try again.');
+        setStatus('Not saved: that move did not reach Schmoyer HQ. Try again.');
         setBusy(false);
       },
     );

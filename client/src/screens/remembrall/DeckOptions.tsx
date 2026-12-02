@@ -5,7 +5,7 @@ import { goTo, REMEMBRALL_PATHS } from './paths.ts';
 
 /**
  * Deck options (P8b): Anki's deck-options page with Anki's section and field names
- * (Daily Limits, New Cards, Lapses, FSRS, Burying, Advanced; ISC-40), plus the Burrow's one
+ * (Daily Limits, New Cards, Lapses, FSRS, Burying, Advanced; ISC-40), plus Schmoyer HQ's one
  * addition inside Daily Limits, each person's own new-cards number on this deck (ISC-44, AB-52).
  *
  * Parents only (ISC-93): anyone else is told so and sees no control. A box that cannot be saved
@@ -120,7 +120,7 @@ export type DeckOptionsViewProps = {
   onSave: () => void;
 };
 
-const STATUS: Record<SaveState, string> = { clean: '', dirty: 'Not saved', sending: 'Saving', saved: 'Saved.', failed: 'Not saved: that did not reach the Burrow. Try again.' };
+const STATUS: Record<SaveState, string> = { clean: '', dirty: 'Not saved', sending: 'Saving', saved: 'Saved.', failed: 'Not saved: that did not reach Schmoyer HQ. Try again.' };
 
 function Back({ go }: { go: (to: string) => void }) {
   const decks = REMEMBRALL_PATHS.decks();

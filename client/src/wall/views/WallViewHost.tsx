@@ -1,7 +1,7 @@
 /**
  * What the wall's three doors open (run ISA burrow-wall-command-center, F2):
  * THE DAY, FAMILY and THE HOUSE, each filling the 1920x1080 stage with one Home
- * control, hosting the Burrow's existing wall sections rather than redrawing
+ * control, hosting Schmoyer HQ's existing wall sections rather than redrawing
  * them. `WALL_BLOCK_PLACES` in the contract says which block sits behind which
  * door; `WALL_DOOR_BLOCKS` below is the same list, read from it, so a block the
  * contract moves moves here too.

@@ -78,7 +78,7 @@ export type WallCalendarMonth = {
 
 export const WALL_MONTH_PATH = '/api/panel/m/calendar/month';
 
-/** The days the Burrow mirrors: 30 back and 60 forward of the family's today. */
+/** The days Schmoyer HQ mirrors: 30 back and 60 forward of the family's today. */
 export type KeptWindow = { from: string; to: string };
 
 const MONTHS = [

@@ -1,6 +1,6 @@
 /**
  * A pane behind a door that never scrolls (ISC-2). Its box is fixed by the
- * view's grid; what it hosts is a short stack of the Burrow's existing wall
+ * view's grid; what it hosts is a short stack of Schmoyer HQ's existing wall
  * sections, each one a block.
  *
  * The pane first zooms its blocks down just enough to fit, the rule the old

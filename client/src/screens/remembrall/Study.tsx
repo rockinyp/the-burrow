@@ -4,7 +4,7 @@ import { CardFace, type Side } from './CardFace.tsx';
 import { goTo, REMEMBRALL_PATHS } from './paths.ts';
 
 /**
- * The study screen of the new Remembrall (P8a): Anki's reviewer, in the Burrow's look.
+ * The study screen of the new Remembrall (P8a): Anki's reviewer, in Schmoyer HQ's look.
  *
  * - The front shows one button, Show Answer (ISC-20); the back shows Again, Hard, Good and Easy in
  *   that order, each with the time the server says that grade brings the card back (ISC-21, 22).
@@ -29,12 +29,12 @@ type Failure =
 
 export const FAILURE_WORDS: Record<Failure['what'], string> = {
   load: 'The cards did not load.',
-  answer: 'Not saved: your answer did not reach the Burrow.',
-  act: 'Not saved: that did not reach the Burrow.',
-  undo: 'Undo did not reach the Burrow.',
+  answer: 'Not saved: your answer did not reach Schmoyer HQ.',
+  act: 'Not saved: that did not reach Schmoyer HQ.',
+  undo: 'Undo did not reach Schmoyer HQ.',
 };
 
-/** Anki's Set Due Date question; the Burrow takes a whole number of days. */
+/** Anki's Set Due Date question; Schmoyer HQ takes a whole number of days. */
 export const SET_DUE_QUESTION = 'Show card in how many days?\n0 = today';
 
 /** An answer id the server accepts (`[A-Za-z0-9_.:-]{8,128}`); random enough on the house's plain-HTTP origin. */

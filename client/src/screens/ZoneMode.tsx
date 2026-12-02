@@ -21,7 +21,7 @@ import '../zone.css';
  *
  * A parent sees one card at the top of the left column: Start in one tap;
  * while it runs, the clock, every girl, the house and +5 / Restart / Stop
- * (Stop and Restart ask once). A girl with the Burrow open sees the
+ * (Stop and Restart ask once). A girl with Schmoyer HQ open sees the
  * countdown on the ground and her own zones on a cream card, ticked through
  * the ordinary Tasks mark. Nothing here is carried by colour alone.
  *

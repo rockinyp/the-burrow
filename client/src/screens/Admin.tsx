@@ -967,7 +967,7 @@ function PeopleArea() {
                 disabled={pending}
                 onClick={() => void seeBurrowAs(editingPerson)}
               >
-                See the Burrow as {editingPerson.name}
+                See Schmoyer HQ as {editingPerson.name}
               </button>
             ) : null}
             {editingPerson.locked ? (
@@ -996,7 +996,7 @@ function PeopleArea() {
               <p className="label">{adding.role === 'guest' ? 'Add a guest' : 'Add a person'}</p>
               <h2>
                 {addConfirm
-                  ? `Bring ${adding.name || 'this person'} into The Burrow?`
+                  ? `Bring ${adding.name || 'this person'} into Schmoyer HQ?`
                   : adding.role === 'guest' ? 'A key for a guest' : 'A new family card'}
               </h2>
             </div>
@@ -1167,7 +1167,7 @@ function SecretPanel({
         <p className="label">Shown this once</p>
         <h2>{flow.name}'s new password — shown this once</h2>
         <output className="ad-secret">{flow.secret}</output>
-        <p className="meta">Once this panel closes, The Burrow cannot show it again.</p>
+        <p className="meta">Once this panel closes, Schmoyer HQ cannot show it again.</p>
         <button className="ad-button ad-button-primary btn" type="button" onClick={onDismiss}>
           I have it · dismiss
         </button>
@@ -1998,7 +1998,7 @@ function AgentKeysArea() {
       await api.adminRevokeToken(revoke.id);
       setRevoke(null);
       setTokens(await api.adminTokens());
-      setNotice('That key no longer opens The Burrow.');
+      setNotice('That key no longer opens Schmoyer HQ.');
     } catch (error) {
       setNotice(message(error));
     } finally {
@@ -2029,7 +2029,7 @@ function AgentKeysArea() {
         {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
         <aside className="card ad-card ad-reveal" role="status">
           <p className="label">Shown this once</p>
-          <h2>Copy it now — The Burrow keeps only its fingerprint</h2>
+          <h2>Copy it now — Schmoyer HQ keeps only its fingerprint</h2>
           <output className="ad-secret ad-token">{revealed}</output>
           <div className="ad-actions">
             <button className="ad-button ad-button-primary btn" type="button" onClick={copyToken}>Copy the key</button>

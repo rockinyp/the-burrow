@@ -17,8 +17,8 @@ export type WallHeaderProps = {
 };
 
 /**
- * The home board's header: THE BURROW, the house's date and a large clock, in
- * the house's own zone (ISC-27). When the Burrow has not answered for five
+ * The home board's header: SCHMOYER HQ, the house's date and a large clock, in
+ * the house's own zone (ISC-27). When Schmoyer HQ has not answered for five
  * minutes the line under the name says so in words (ISC-92); it clears on the
  * next good read. While timers run, or a finished one's quiet notice stands,
  * they sit between the name and the clock and the date shortens to make room
@@ -31,11 +31,11 @@ export type WallHeaderProps = {
  * timers' owner): with two or more running, or the notice standing, it steps
  * out and the header is laid out exactly as with no weather, the date beside
  * the clock and the timers' row at its full width. With the weather there and
- * one timer running, the date moves under THE BURROW, where the family's name
+ * one timer running, the date moves under SCHMOYER HQ, where the family's name
  * sits, so the timer keeps its room (the approved mockup's fullest header).
  * While the line under the name says the house is lost and the timers are in
  * the row, the weather gives its place to the timers too: the lost line holds
- * THE BURROW's corner, the date is back beside the clock, and with the
+ * SCHMOYER HQ's corner, the date is back beside the clock, and with the
  * weather's 340 px gone too the row would be narrower than the quiet notice and
  * the count pill need (ISC-202's measure); the reading the wall holds then is
  * only the last the house sent. While those lanes are off the header is as it
@@ -59,7 +59,7 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
   return (
     <header className="wall-header" data-wall-card="header">
       <div className="wall-word">
-        THE BURROW
+        SCHMOYER HQ
         {lost
           ? <small className="wall-lost" role="alert"><span className="wall-lost-mark" aria-hidden="true">!</span>{lost}</small>
           : <small>{dateUnder ? clock.date : 'FAMILY PORTAL'}</small>}

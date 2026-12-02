@@ -41,7 +41,7 @@ export function setHouseTimeZone(tz: string | null | undefined): string {
 /** How often the header reads the clock: well inside the 60-second promise. */
 export const CLOCK_TICK_MS = 15_000;
 
-/** No answer from the Burrow for this long, and the board says so in words. */
+/** No answer from Schmoyer HQ for this long, and the board says so in words. */
 export const LOST_AFTER_MS = 5 * 60_000;
 
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();

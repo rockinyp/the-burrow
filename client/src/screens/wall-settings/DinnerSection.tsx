@@ -77,7 +77,7 @@ export type DinnerSectionViewProps = {
   onBack: () => void;
 };
 
-/** The page as drawn from its state; DinnerSection below holds the state and talks to the Burrow. */
+/** The page as drawn from its state; DinnerSection below holds the state and talks to Schmoyer HQ. */
 export function DinnerSectionView(props: DinnerSectionViewProps) {
   const { page, problem, editing, draft, busy } = props;
   return (

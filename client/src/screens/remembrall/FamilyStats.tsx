@@ -284,7 +284,7 @@ export function FamilyStats({ me, go }: { me: Person; go: (to: string) => void }
       await load();
       if (live.current) setChanging(null);
     } catch {
-      if (live.current) setChanging({ ...changing, sending: false, error: 'Not saved: that did not reach the Burrow. Try again.' });
+      if (live.current) setChanging({ ...changing, sending: false, error: 'Not saved: that did not reach Schmoyer HQ. Try again.' });
     }
   }
 

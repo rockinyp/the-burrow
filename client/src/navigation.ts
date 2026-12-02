@@ -114,7 +114,7 @@ type Return = {
   timer: ReturnType<typeof setTimeout> | null;
 };
 let returning: Return | null = null;
-/** A skip's traversal waiting to land; cleared by any pop (it landed) or a page leaving the Burrow. */
+/** A skip's traversal waiting to land; cleared by any pop (it landed) or a page leaving Schmoyer HQ. */
 let skipWait: { readonly timer: ReturnType<typeof setTimeout>; readonly leave: () => void } | null = null;
 /** A push made before that traversal landed, run when it lands (or after RETURN_WAIT_MS). */
 let afterReturn: { readonly run: () => void; readonly timer: ReturnType<typeof setTimeout> } | null = null;
@@ -558,7 +558,7 @@ function endRun(): void {
 
 /** One skip of a run: the traversal, and a wait for it to land. A skip that never lands asked for an entry that does
  *  not exist: a Back run has reached the start of the tab's history with nothing different behind it, so it recovers
- *  (recoverBack); a Forward run has reached the end and stops where it is. A page leaving the Burrow (the entry
+ *  (recoverBack); a Forward run has reached the end and stops where it is. A page leaving Schmoyer HQ (the entry
  *  behind belongs to another document) is a Back that changed the screen, and cancels the wait. */
 function skip(h: History, direction: Direction, render: () => void): void {
   clearSkipWait();

@@ -357,7 +357,7 @@ function WallStage() {
               houseAnswer={houseAnswer}
             />
           )}
-        {/* The Daily Burrow (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
+        {/* Schmoyer HQ (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
         {FRONT_PAGE_READY && view === 'home' && !memories
           ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active} openPhoto={openMemories} />
           : null}

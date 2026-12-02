@@ -210,7 +210,7 @@ export function pickProblem(words: Word[], picks: number[]): string | null {
   return null;
 }
 
-export const NOT_REACHED = 'That did not reach the Burrow. Try again.';
+export const NOT_REACHED = 'That did not reach Schmoyer HQ. Try again.';
 
 /** A failed request in the family's words: the server's own refusal, or that it never arrived. */
 export function problemOf(error: unknown): string {

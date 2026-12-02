@@ -108,7 +108,7 @@ export function GuidedPractice({ view, allowance, opening = false, busy, error, 
         </article>
         <div className="guided-actions">
           {view.finished ? button('Resume', 'resume') : !view.stop ? button('Load current task', 'resume') : null}
-          <button className="guided-button guided-outline" type="button" onClick={onLeave}>Back to the Burrow</button>
+          <button className="guided-button guided-outline" type="button" onClick={onLeave}>Back to Schmoyer HQ</button>
         </div>
       </> : <>
         {task.kind === 'supported' ? <p className="guided-context">First letters are here to help.</p> : null}

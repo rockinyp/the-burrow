@@ -1,6 +1,6 @@
 /**
  * The one place a painted kit picture is drawn on the wall (run ISA
- * wall-kit ISC-5, ISC-120, ISC-153): an SVG the Burrow
+ * wall-kit ISC-5, ISC-120, ISC-153): an SVG Schmoyer HQ
  * serves from /wall/kit/ (kit.ts), never a glyph, because the Pi has no emoji
  * font. Its words are the entry's label.
  *

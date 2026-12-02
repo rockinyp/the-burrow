@@ -296,7 +296,7 @@ export function NoteDeleteControl({allowed,confirming,deleteEverywhere=false,onC
     <button className="pill btn btn-quiet" onClick={onKeep}>keep it</button>
   </>;
   return deleteEverywhere ? <div className="stack">
-    <p className="meta" style={{margin:0}}>This removes the verse from the Burrow and erases everyone’s Burrow history for it. The verse will be removed from everyone’s Anki, phones included, on their next sync. Anki keeps its old answers only in its stats.</p>
+    <p className="meta" style={{margin:0}}>This removes the verse from Schmoyer HQ and erases everyone’s Burrow history for it. The verse will be removed from everyone’s Anki, phones included, on their next sync. Anki keeps its old answers only in its stats.</p>
     <div className="row">{buttons}</div>
   </div> : buttons;
 }

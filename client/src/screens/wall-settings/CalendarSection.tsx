@@ -28,7 +28,7 @@ export function CalendarSection(_props: WallSettingsSectionProps) {
   const [busy, setBusy] = useState(false);
   const [words, setWords] = useState('');
   useEffect(() => {
-    call<CalendarWallState>(BASE).then(setView, () => setWords('The Burrow could not be reached. Try again.'));
+    call<CalendarWallState>(BASE).then(setView, () => setWords('Schmoyer HQ could not be reached. Try again.'));
   }, []);
   const run = async (work: () => Promise<CalendarWallState>) => {
     setBusy(true);

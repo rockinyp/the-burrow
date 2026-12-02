@@ -1,7 +1,7 @@
 /**
  * The wall's picture kit (run ISA wall-kit ISC-5, ISC-8,
  * ISC-120, ISC-153): every painted picture the new wall screens draw, as an
- * SVG file the Burrow serves from `client/public/wall/kit/`. The Pi has no
+ * SVG file Schmoyer HQ serves from `client/public/wall/kit/`. The Pi has no
  * emoji font, so a picture is always one of these files, never a glyph.
  *
  * The files are lane B's, drawn after Alex's yes on the redrawn sheet, and so
@@ -12,7 +12,7 @@
  *
  * test/wall-beats-places.test.ts holds the folder and this list to each other:
  * every file is named here and every entry has its files, every file is an SVG
- * by its bytes with nothing outside the Burrow in it, and every kit address in
+ * by its bytes with nothing outside Schmoyer HQ in it, and every kit address in
  * the client names an entry. While both are empty the sweep says so and passes.
  */
 
@@ -46,7 +46,7 @@ export const KIT: Readonly<Record<KitPlace, readonly KitEntry[]>> = {
     { key: 'koin', label: 'Burrow Koin: a gold coin with a K', ground: true },
     { key: 'koin-small', label: 'Burrow Koin, small: a gold coin with a K', ground: true },
     { key: 'family', label: 'The whole family: eight figures under the moon', ground: false },
-    { key: 'masthead', label: 'The Daily Burrow, the front page title', ground: false },
+    { key: 'masthead', label: 'Schmoyer HQ, the front page title', ground: false },
   ],
   task: [
     { key: 'bed', label: 'Make the bed: a bed with a moon on the headboard', ground: true },

@@ -3,7 +3,7 @@ import { TASK_PART_LABEL } from '../../tasks-client.ts';
 
 /**
  * One ring per child on the home board (ISC-17, ISC-18). A ring counts exactly
- * what the Burrow's tasks board counts for her: every item on her list today,
+ * what Schmoyer HQ's tasks board counts for her: every item on her list today,
  * done or not ("<left> left · of <total> today" there, "<done> of <total>" here),
  * so the home board and the board behind FAMILY never disagree.
  */

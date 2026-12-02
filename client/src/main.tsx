@@ -44,7 +44,7 @@ window.addEventListener('pointerdown', acted, { capture: true, passive: true });
 window.addEventListener('keydown', acted, { capture: true, passive: true });
 // A retired document the browser brings back from its back-forward cache (Back after a sign-out or a view-as change)
 // holds only the neutral screen it was left on; it opens again at its own address, as whoever the cookie now names,
-// instead of staying on "Opening the Burrow again…" until someone taps Reload (smooth pass merge).
+// instead of staying on "Opening Schmoyer HQ again…" until someone taps Reload (smooth pass merge).
 window.addEventListener('pageshow', (event) => {
   if (event.persisted && documentRetired()) window.location.reload();
 });
@@ -55,7 +55,7 @@ function neutralScreen(reload: () => void): HTMLElement {
   screen.className = 'app';
   screen.setAttribute('role', 'status');
   const words = document.createElement('p');
-  words.textContent = 'Opening the Burrow again…';
+  words.textContent = 'Opening Schmoyer HQ again…';
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn';

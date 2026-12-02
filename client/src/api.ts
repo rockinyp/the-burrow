@@ -1414,7 +1414,7 @@ export type TellyHistoryRow = {
   started_at: string;
   start_label: string;
   playing_minutes: number;
-  /** Why 'Plex says 90 and the Burrow says 60' is answerable. */
+  /** Why 'Plex says 90 and Schmoyer HQ says 60' is answerable. */
   segments: TellySegment[];
 };
 export type TellyHistory = {
@@ -2080,7 +2080,7 @@ export type StuckCard = {
 };
 
 /**
- * PENSIEVE — the family's photos, read through the Burrow from the house photo
+ * PENSIEVE — the family's photos, read through Schmoyer HQ from the house photo
  * server (run ISA burrow-pensieve, § API contract). Every URL in these payloads
  * is a Burrow route; the client never learns the photo server's address or key.
  */
@@ -2140,7 +2140,7 @@ export type PensieveSlide = { year: number; ago: string; people: string[]; place
  */
 export type WallPerson = { id: string; name: string; names: string[]; face: string | null };
 /**
- * The Daily Burrow's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
+ * Schmoyer HQ's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
  * and which of today's slides move, each with its wall-only motion route.
  */
 export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[] };

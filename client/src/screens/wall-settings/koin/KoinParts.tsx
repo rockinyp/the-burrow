@@ -1,5 +1,5 @@
 /**
- * Pieces the Burrow Koin phone pages share (run ISA wall-kit F9;
+ * Pieces Schmoyer HQ Koin phone pages share (run ISA wall-kit F9;
  * approved mockup beats-9-parents.html): the page head with its way back, the
  * row of girls to pick from, and the read of the parents' Koin page. Lane G's file.
  * A girl's state is always said in words beside her name, never by colour alone.
@@ -66,7 +66,7 @@ export function useKoinFamily() {
       if (live.current && mine === reads.current) { loaded.current = true; setFamily(value); setProblem(''); }
     } catch (error) {
       if (!live.current || mine !== reads.current) return;
-      const words = error instanceof Error && error.message ? error.message : 'The Burrow did not answer.';
+      const words = error instanceof Error && error.message ? error.message : 'Schmoyer HQ did not answer.';
       if (loaded.current) setFamily(null);
       setProblem(loaded.current ? `${words} This page could not read the newest Koin, so it stopped. Go back and open it again.` : words);
     }

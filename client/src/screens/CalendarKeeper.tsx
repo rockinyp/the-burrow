@@ -154,7 +154,7 @@ export function CalendarKeeperView({
         {empty ? (
           <p className="cal-keeper-empty" data-cal-state="unconfigured">
             Neither feed is connected yet. The Google credentials live in the env
-            drop-in <code>{CALENDAR_DROP_IN}</code> on the Burrow&apos;s own box;
+            drop-in <code>{CALENDAR_DROP_IN}</code> on Schmoyer HQ&apos;s own box;
             until they are in place there is nothing here to sync, and nothing is
             wrong.
           </p>
@@ -173,7 +173,7 @@ export function CalendarKeeperView({
           ))}
         </ul>
         <p className="cal-keeper-foot">
-          The Burrow only ever reads these calendars. Nothing here writes back to Google.
+          Schmoyer HQ only ever reads these calendars. Nothing here writes back to Google.
         </p>
       </div>
     </main>
@@ -197,7 +197,7 @@ export function CalendarKeeperUnavailable({
           <>
             <p className="cal-keeper-empty" data-cal-state="unconfigured">
               The Calendar isn&apos;t connected yet. Its Google credentials live in the
-              env drop-in <code>{CALENDAR_DROP_IN}</code> on the Burrow&apos;s own box;
+              env drop-in <code>{CALENDAR_DROP_IN}</code> on Schmoyer HQ&apos;s own box;
               until they are in place there is nothing here to sync.
             </p>
             {notice ? <p className="cal-keeper-notice" role="status">{notice}</p> : null}

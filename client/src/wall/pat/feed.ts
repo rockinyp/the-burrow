@@ -5,7 +5,7 @@
  * keeps it open, reconnects by itself, runs the machine's watchdogs on their
  * deadlines, and sends the two commands Pat's page has: start_listening, and
  * cancel_run whenever the page ends a turn the feed did not. It never goes
- * through the Burrow server or Home Assistant, and it never stores, logs or
+ * through Schmoyer HQ server or Home Assistant, and it never stores, logs or
  * forwards a frame (ISC-95). Every dependency is injected, so a fake socket
  * and a fake clock drive it in tests exactly as the browser does.
  */

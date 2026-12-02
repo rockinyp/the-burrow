@@ -78,6 +78,7 @@ export type FamilyConfig = {
   zones: [string, string[]][];
   habits: [string, number, number][];
   shop: [string, number][];
+  tasks?: { name: string; who: string[]; parts?: number; rule?: { freq: 'daily' | 'weekly'; interval?: number; weekdays?: number[] } }[];
 };
 
 export type HouseBranding = {
@@ -115,6 +116,7 @@ export function readFamilyConfig(configPath = resolveFamilyConfigPath()): Family
     zones: raw.zones ?? [],
     habits: raw.habits ?? [],
     shop: raw.shop ?? [],
+    tasks: raw.tasks ?? [],
   };
 }
 

@@ -207,7 +207,7 @@ export function ReviewMasthead({
       <button
         type="button"
         className="review-leave"
-        aria-label="Back to the Burrow"
+        aria-label="Back to Schmoyer HQ"
         onClick={onLeave}
       >
         <Icon name="arrowLeft" />
@@ -221,7 +221,7 @@ export function ReviewMasthead({
 /**
  * The Remembrall's work surface.
  *
- * Deliberately the one screen in The Burrow with no ornament on it: no corner
+ * Deliberately the one screen in Schmoyer HQ with no ornament on it: no corner
  * flourishes, no gold rules inside the card, nothing competing with the verse.
  *
  * Everything added in phase 2 sits OUTSIDE the card for that reason — undo, the
@@ -412,7 +412,7 @@ export function Review({ onLeave }: { onLeave: () => void }) {
                 <div style={{ height: 10 }} />
               </>
             ) : null}
-            <button className="cta" onClick={onLeave}>Back to the Burrow</button>
+            <button className="cta" onClick={onLeave}>Back to Schmoyer HQ</button>
           </div>
         </div>
       </div>

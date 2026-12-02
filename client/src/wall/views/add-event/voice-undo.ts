@@ -87,7 +87,7 @@ export function undoAnswered(state: VoiceUndo, answer: { state: string; words: s
   if (state.kind !== 'busy') return state;
   const result = undoResult(answer);
   const words = result === 'undone' ? 'Undone. It is off the family calendar.'
-    : answer ? answer.words : "The wall lost the Burrow's answer, so it may be off the calendar. Look at the day in a minute.";
+    : answer ? answer.words : "The wall lost Schmoyer HQ's answer, so it may be off the calendar. Look at the day in a minute.";
   return { kind: 'answered', offer: state.offer, result, words, until: now + ANSWER_MS };
 }
 

@@ -45,7 +45,7 @@ export function BrowseView(p: BrowseViewProps) {
         <p className="ak-ground-meta">Every deck in the house. Start one to put it on the deck list.</p>
       </div>
       {p.failed && (
-        <p className="ak-failed" role="alert">Not saved: that did not reach the Burrow. Press it again.</p>
+        <p className="ak-failed" role="alert">Not saved: that did not reach Schmoyer HQ. Press it again.</p>
       )}
       <section className="card ak-browse" aria-label="Decks in the house">
         {browse.decks.length === 0 ? (

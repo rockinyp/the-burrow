@@ -64,7 +64,7 @@ export function seedTasks(db: DB): void {
     const day = todayKey();
     const anchor = shiftDay(day, -7);
     const created_at = new Date(instantOf(anchor)).toISOString();
-    const add = (id: string, name: string, who: string[], parts: number, habit: boolean, worth: number | null) => {
+    const add = (id: string, name: string, who: string[], parts: number, habit: boolean, worth: number | null, rule?: Task['rule']) => {
       const task: Task = {
         id,
         name,
@@ -72,7 +72,7 @@ export function seedTasks(db: DB): void {
         who,
         parts,
         habit,
-        rule: { freq: 'daily', interval: 1 },
+        rule: rule ?? { freq: 'daily', interval: 1 },
         anchor,
         mode: 'each',
         steps: [],
@@ -91,6 +91,14 @@ export function seedTasks(db: DB): void {
     config.habits.forEach(([name, rawParts, worth], i) => {
       const parts = rawParts === 2 && /teeth/i.test(name) ? 5 : rawParts;
       add(habitIdFor(name, i), name, allKids, parts, true, worth ?? null);
+    });
+    (config.tasks ?? []).forEach((t, i) => {
+      const who = (t.who ?? []).map((n) => ids.get(n)).filter(Boolean) as string[];
+      if (!who.length) return;
+      const rule: Task['rule'] = t.rule && t.rule.freq === 'weekly'
+        ? { freq: 'weekly', interval: t.rule.interval ?? 1, weekdays: t.rule.weekdays ?? [0] }
+        : { freq: 'daily', interval: t.rule?.interval ?? 1 };
+      add(`task_seed_custom_${i}`, t.name, who, t.parts ?? 1, false, null, rule);
     });
     for (const p of people) {
       const cfgMember = config.members.find((m) => m.name === p.name);

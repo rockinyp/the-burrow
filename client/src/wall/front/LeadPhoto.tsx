@@ -1,5 +1,5 @@
 /**
- * The Daily Burrow's lead photograph (run ISA wall-kit F5,
+ * Schmoyer HQ's lead photograph (run ISA wall-kit F5,
  * ISC-41, ISC-42, ISC-45, ISC-46, ISC-50, ISC-51, ISC-114): lane F's file, and
  * the one front page file that draws a Pensieve memory, so
  * test/wall-memories.test.tsx names it among the memories: the whole photograph

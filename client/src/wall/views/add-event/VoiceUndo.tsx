@@ -69,7 +69,7 @@ export type VoiceUndoCalls = {
 };
 const WALL_CALLS: VoiceUndoCalls = { shown: wallCalls.shown, undo: wallCalls.undo };
 
-/** A refusal's HTTP status, when the request reached the Burrow and it said no. */
+/** A refusal's HTTP status, when the request reached Schmoyer HQ and it said no. */
 const refusal = (error: unknown): number | null => {
   const status = (error as { status?: unknown } | null)?.status;
   return typeof status === 'number' && status >= 400 && status < 500 ? status : null;

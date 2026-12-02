@@ -108,7 +108,7 @@ export interface WallAutoViewArgs {
 }
 
 /**
- * The Daily Burrow's one mount (run ISA wall-kit F5, lane F).
+ * Schmoyer HQ's one mount (run ISA wall-kit F5, lane F).
  * A layer over the home board, never a view: the reload rule reloads only on
  * home (reload-rule.ts), so a build reaches the wall while the front page is
  * up (ISC-111). The shell draws it only on home with the memories viewer

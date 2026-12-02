@@ -1,5 +1,5 @@
 /**
- * The Daily Burrow's rules (run ISA wall-kit F5, lane F):
+ * Schmoyer HQ's rules (run ISA wall-kit F5, lane F):
  * when the front page is up, and what it says. Pure, with no DOM and no React,
  * so every rule is proven with a fake clock (test/wall-front-page.test.tsx);
  * FrontPage.tsx is the thin hook around it and FrontPageView.tsx draws it.
@@ -149,7 +149,7 @@ export function roman(value: number): string {
   return out;
 }
 
-/** The year the Burrow began: Vol. I. Each January 1 in the house starts the next volume (2026-11-23: "Vol. I, from 2026"). */
+/** The year Schmoyer HQ began: Vol. I. Each January 1 in the house starts the next volume (2026-11-23: "Vol. I, from 2026"). */
 export const FIRST_VOLUME_YEAR = 2026;
 
 /** The paper's volume and number, both read from the house day: a volume a year from 2026, and the day of the year. */

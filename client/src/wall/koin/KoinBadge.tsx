@@ -2,7 +2,7 @@
  * A child's Burrow Koin under her ring on the home board (run ISA
  * wall-kit F9, ISC-79, ISC-80, ISC-88, ISC-137): lane G's
  * file, inside her koin place (home/places.ts, WALL_PLACES.koin, 160 by 52):
- * the Burrow Koin mark and the number; "owes N" in words when she is below zero,
+ * Schmoyer HQ Koin mark and the number; "owes N" in words when she is below zero,
  * never hidden or rounded; and when she earns, coins falling by motion and
  * "+N Koin" in words over her ring while the coins fall 60 px and rest on her balance (the approved
  * mockup, beats-1-home ?state=earn; the lead's calls of 2026-11-22 15:41 and 18:36).

@@ -1,5 +1,5 @@
 /**
- * THE HOUSE (ISC-29): the family's Map of the Burrow at the wall's own
+ * THE HOUSE (ISC-29): the family's Map of Schmoyer HQ at the wall's own
  * size (F6; WallMap.tsx draws it), with every lamp, speaker, camera eye and
  * spell working exactly as the old wall's opened map did. This file is its
  * controller, carried over from the old page: the map's own login-free reads,

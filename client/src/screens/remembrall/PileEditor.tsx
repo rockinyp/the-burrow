@@ -37,7 +37,7 @@ import {
 } from './pile-edit.ts';
 
 /**
- * Add a verse (P8c; ISA F5): the pile the Burrow builds for a pasted verse, shown card by
+ * Add a verse (P8c; ISA F5): the pile Schmoyer HQ builds for a pasted verse, shown card by
  * card for the adder to change before Save. The screen halves of ISC-58 to ISC-61:
  *
  * - every card can be deleted, a cloze card's hidden words changed with the word picker, and a card
@@ -314,7 +314,7 @@ export function PileEditorView(p: PileEditorViewProps) {
           </div>
         ) : (
           <div className="pe-paste-foot">
-            <p className="meta">{built ? 'Building again starts the pile over.' : 'The Burrow builds the pile the Family Verses way.'}</p>
+            <p className="meta">{built ? 'Building again starts the pile over.' : 'Schmoyer HQ builds the pile the Family Verses way.'}</p>
             {built && <button className="ak-btn quiet" type="button" onClick={() => p.onPasteOpen(false)}>Cancel</button>}
             <button className="ak-btn primary" type="button" disabled={p.busy !== null} onClick={p.onBuild}>
               {p.busy === 'build' ? 'Building' : built ? 'Build again' : 'Build pile'}
@@ -431,7 +431,7 @@ export function PileEditorView(p: PileEditorViewProps) {
           ) : (
             <p>
               Meaning: no questions were drafted for {saved.verse.reference}.
-              <span className="meta">{p.parent ? 'Draft again asks the Burrow once more.' : 'Daddy or Mommy can ask for them again.'}</span>
+              <span className="meta">{p.parent ? 'Draft again asks Schmoyer HQ once more.' : 'Daddy or Mommy can ask for them again.'}</span>
             </p>
           )}
           {meaning.drafts.length > 0 ? (
@@ -480,7 +480,7 @@ function Head({ deck, decks, onDecks }: { deck: StudyDeckRef; decks: string; onD
         <a href={decks} onClick={onDecks}>Decks</a> · {deck.name}
       </p>
       <h1>Add a verse</h1>
-      <p className="pe-lede">Paste a reference and its words. The Burrow builds the pile the Family Verses way. Change anything, then Save.</p>
+      <p className="pe-lede">Paste a reference and its words. Schmoyer HQ builds the pile the Family Verses way. Change anything, then Save.</p>
     </header>
   );
 }

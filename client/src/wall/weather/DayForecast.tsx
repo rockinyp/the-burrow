@@ -17,7 +17,7 @@
  * day (ISC-32). The mark is a fixed box holding the kit's painted `wx/<mark>`
  * for its ground, drawn by KitPicture at the box's size; a kit without it, or a
  * sky with no mark, leaves the box empty, never a glyph. Everything comes from
- * the panel the wall already read and the Burrow's own kit files.
+ * the panel the wall already read and Schmoyer HQ's own kit files.
  */
 import type { MapWeather } from '../../api.ts';
 import { KitPicture } from '../kit/KitPicture.tsx';

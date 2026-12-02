@@ -12,7 +12,7 @@
  * The mark is a fixed 64 px box holding the kit's painted `wx/<mark>` for the
  * jewel ground, drawn by KitPicture; a kit without it leaves the box empty,
  * never a glyph, and the word always names the sky. Everything here comes from
- * the panel the wall already read and the Burrow's own kit files; the
+ * the panel the wall already read and Schmoyer HQ's own kit files; the
  * component asks nothing of anyone.
  */
 import type { MapWeather } from '../../api.ts';

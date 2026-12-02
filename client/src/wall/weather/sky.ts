@@ -3,7 +3,7 @@
  * D3's pure rules, read by the header (HeaderWeather), a day's forecast
  * (DayForecast) and the front page (lane F imports `currentWeather`).
  *
- * The Burrow's server sends Home Assistant's own sky names (`partlycloudy`,
+ * Schmoyer HQ's server sends Home Assistant's own sky names (`partlycloudy`,
  * `lightning-rainy`); the wall says them as a word and names the painted mark
  * for each. The mark is the kit's painted `wx/<mark>` (`kit.ts`), drawn by
  * KitPicture; a kit without it leaves the mark's box empty at its size, and the

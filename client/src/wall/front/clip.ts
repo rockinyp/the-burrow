@@ -13,7 +13,7 @@
  * - `starting`: asked to play, unseen, until it reports a real picture (width and height above 0; the Pi plays a
  *   clip it cannot decode with a 0 by 0 picture and no error); none within CLIP_STALL_MS is `failed`.
  * - `playing`: shown, playing silently on and on (ISC-41, 2026-11-24: "a continuous loop, just like Harry
- *   Potter, where they're constantly moving"). The element loops (`loop`), and the Burrow makes the clip forward
+ *   Potter, where they're constantly moving"). The element loops (`loop`), and Schmoyer HQ makes the clip forward
  *   then backward (server/modules/pensieve/motion.ts), so the wrap has no jump and it never ends, rests or fades.
  *   A stall drops it back to `starting` (the still shows).
  * - `failed`: the element goes, the still drifts, and that address is not asked again for CLIP_RETRY_AFTER_MS.
