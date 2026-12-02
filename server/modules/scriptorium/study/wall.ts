@@ -50,7 +50,7 @@ export function studyPanel(db: DB, at: Date) {
   });
 }
 
-/** One live family verse a week for the wall to sit under, in the decks' verse order. */
+/** One live family verse a day for the wall to sit under, in the decks' verse order. */
 export function studyVerseOfTheWeek(db: DB, at: Date): { reference: string; text: string } | null {
   const verses = db
     .query<{ reference: string; text: string }, []>(
@@ -61,7 +61,7 @@ export function studyVerseOfTheWeek(db: DB, at: Date): { reference: string; text
     )
     .all();
   if (verses.length === 0) return null;
-  const week = Math.floor(at.getTime() / (7 * 86_400_000));
-  const pick = verses[week % verses.length]!;
+  const day = Math.floor(at.getTime() / 86_400_000);
+  const pick = verses[day % verses.length]!;
   return { reference: pick.reference, text: pick.text };
 }

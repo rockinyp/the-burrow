@@ -2786,8 +2786,8 @@ export function verseOfTheWeek(db: DB, at = new Date()): { reference: string; te
     )
     .all();
   if (candidates.length === 0) return null;
-  const week = Math.floor(at.getTime() / (7 * 86_400_000));
-  const pick = candidates[week % candidates.length]!;
+  const day = Math.floor(at.getTime() / 86_400_000);
+  const pick = candidates[day % candidates.length]!;
   return { reference: pick.reference ?? '', text: pick.text };
 }
 
