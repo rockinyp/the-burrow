@@ -338,7 +338,11 @@ function runStandaloneTimerIntent(body: TimerIntent): unknown {
 }
 
 const production = createTimerStartApi({
-  send: () => timerIntentSender() ?? (isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : null),
+  // No wall satellite device (BURROW_WALL_SATELLITE unset — this fork has no Pi
+  // voice service): the house sender can only ever answer "Device does not
+  // support timers", so the standalone lane takes the touch timers instead.
+  // Home Assistant's intent road is used only when a real satellite id is set.
+  send: () => (wallSatellite() ? timerIntentSender() : null) ?? (isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : null),
   satellite: () => wallSatellite() ?? (isStandaloneTimers() ? STANDALONE_SATELLITE : null),
   nets: () => process.env.BURROW_WALL_NETS,
   now: () => Date.now(),

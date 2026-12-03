@@ -271,7 +271,7 @@ describe('ISC-113 to ISC-115: the pills in the header', () => {
     expect(html).toMatch(/--p:23/);
     const now = new Date('2026-11-21T20:34:10Z');
     const header = renderToStaticMarkup(createElement(TimersShow, { state: st }, createElement(WallHeader, { now, lost: null })));
-    const word = header.indexOf('THE BURROW');
+    const word = header.indexOf('SCHMOYER HQ');
     const pill = header.indexOf('data-timers="pill"');
     const clock = header.indexOf('wall-clock');
     expect(word).toBeGreaterThanOrEqual(0);
@@ -385,7 +385,7 @@ describe('ISC-113 to ISC-115: the pills in the header', () => {
     expect(header).toContain('Sat 21 Nov');
     expect(header).not.toContain('Saturday 21 November');
     const quiet = renderToStaticMarkup(createElement(WallHeader, { now, lost: null }));
-    expect(quiet).toContain('Saturday 21 November');
+    expect(quiet).toContain('Saturday, November 21');
     expect(quiet).not.toContain('wall-timer-pills');
   });
 });
@@ -445,7 +445,7 @@ describe('ISC-117, ISC-118: the list of every timer', () => {
     expect(html.match(/data-timers="row"/g)?.length).toBe(3);
     for (const words of ['Pasta timer', '7:42', 'of 10:00', 'Cookies timer', '11:05', 'of 12:00', '45 minute timer', '44:10', 'of 45:00']) expect(html).toContain(words);
     // Each running timer row carries a touch Cancel button (>= 64 px) while Add remains absent.
-    expect(html).toContain('Say “Hey Pat, cancel the pasta timer” or “add five minutes to the pasta timer”');
+    expect(html).toContain('Say “Hey Bob, cancel the pasta timer” or “add five minutes to the pasta timer”');
     expect(html.match(/data-timers="cancel"/g)?.length).toBe(3);
     expect(html).toContain('>Cancel</button>');
     expect(html).not.toMatch(/>\s*Add\b/);
@@ -1090,7 +1090,7 @@ describe('ISC-140, ISC-141: an alarm nobody stops', () => {
     expect(html).toMatch(/rang at \d{1,2}:\d{2} (AM|PM) · tap to put away/);
     const now = new Date(st.now);
     const header = renderToStaticMarkup(createElement(TimersShow, { state: st }, createElement(WallHeader, { now, lost: null })));
-    const word = header.indexOf('THE BURROW');
+    const word = header.indexOf('SCHMOYER HQ');
     const notice = header.indexOf('data-timers="missed"');
     const clock = header.indexOf('wall-clock');
     expect(notice).toBeGreaterThan(word);
@@ -1215,7 +1215,7 @@ describe('ISC-95 for timers: a timer\'s name is something a person said', () => 
     expect(timersHoldReload(quiet.state())).toBe(false);
     const now = new Date('2026-11-21T20:34:10Z');
     const html = renderToStaticMarkup(createElement(WallHeader, { now, lost: null }));
-    expect(html).toBe('<header class="wall-header" data-wall-card="header"><div class="wall-word">THE BURROW<small>FAMILY PORTAL</small></div><div class="wall-when"><div class="wall-date">Saturday 21 November</div><div class="wall-clock">2:34<span>PM</span></div></div></header>');
+    expect(html).toBe('<header class="wall-header" data-wall-card="header"><div class="wall-word">SCHMOYER HQ<small>FAMILY PORTAL</small></div><div class="wall-when"><div class="wall-date">Saturday, November 21</div><div class="wall-clock">2:34<span>PM</span></div></div></header>');
     // A bridge with no feed behind it sends nothing and never throws.
     const bridge = createFeedBridge();
     expect(bridge.send('stop_timer_ringing')).toBe(false);

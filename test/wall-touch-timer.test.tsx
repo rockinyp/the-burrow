@@ -79,7 +79,7 @@ describe('switched on on the wall (ISC-16..ISC-20)', () => {
   test('the header draws the Timer control, and the control draws its closed button', () => {
     const now = new Date('2026-11-22T20:30:00Z');
     const header = renderToStaticMarkup(createElement(WallHeader, { now, lost: null, places: wallPlacesOn() }));
-    expect(header).toContain('THE BURROW');
+    expect(header).toContain('SCHMOYER HQ');
     expect(header).toContain('data-place="timer"');
     expect(header).toContain('data-timer-start="button"');
     expect(renderToStaticMarkup(createElement(control.TimerControl, {}))).toContain('data-timer-start="button"');
@@ -450,7 +450,7 @@ describe('start: at most three taps (ISC-95)', () => {
     expect(problemOf(429, 'too_many')).toBe('too_many');
     expect(problemOf(502, 'house_said_no')).toBe('house');
     expect(problemOf(null, undefined)).toBe('failed');
-    for (const problem of ['not_set_up', 'away', 'house', 'failed'] as const) expect(problemWords(problem)).toContain('Hey Pat, set a timer');
+    for (const problem of ['not_set_up', 'away', 'house', 'failed'] as const) expect(problemWords(problem)).toContain('Hey Bob, set a timer');
     // A late answer to a sheet already closed changes nothing.
     expect(timerAnswer(CLOSED, { kind: 'answer', ok: true })).toBe(CLOSED);
   });
