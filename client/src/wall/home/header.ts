@@ -60,7 +60,7 @@ function getTimeFormatter(zone: string): Intl.DateTimeFormat {
 function getDateFormatter(zone: string): Intl.DateTimeFormat {
   let fmt = dateFormatters.get(zone);
   if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' });
+    fmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'long', month: 'long', day: 'numeric' });
     dateFormatters.set(zone, fmt);
   }
   return fmt;
@@ -93,8 +93,8 @@ export function houseClock(now: Date): HouseClock {
   const hour = parts.find((part) => part.type === 'hour')?.value ?? '';
   const minute = parts.find((part) => part.type === 'minute')?.value ?? '';
   const period = (parts.find((part) => part.type === 'dayPeriod')?.value ?? '').toUpperCase();
-  // en-GB writes "Saturday 21 November"; strip the comma some engines put after the weekday.
-  return { time: `${hour}:${minute}`, half: period.startsWith('P') ? 'PM' : 'AM', date: getDateFormatter(zone).format(now).replace(',', '') };
+  // en-US writes "Saturday, November 21".
+  return { time: `${hour}:${minute}`, half: period.startsWith('P') ? 'PM' : 'AM', date: getDateFormatter(zone).format(now) };
 }
 
 /**
