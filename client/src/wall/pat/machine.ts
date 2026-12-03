@@ -446,7 +446,7 @@ export function patButtonLine(state: PatState): string {
   if (state.link !== 'open') return "can't hear right now";
   if (state.muted) return 'microphone is off';
   if (state.haConnected === false) return "can't reach the house";
-  return 'say "Hey Pat" or tap';
+  return 'speaks from the pickle jar';
 }
 
 /** Which look her button wears, so a state is told by a word and a mark, never colour alone. */
