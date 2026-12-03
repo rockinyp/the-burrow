@@ -662,7 +662,7 @@ describe('ISC-120 to ISC-123, ISC-150: a timer is done', () => {
     const html = layer(r.timers.state());
     expect(html).toContain('data-timers="done"');
     expect(html).toContain('data-timers="stop-owed"');
-    expect(html).toContain('Stopping as soon as Pat’s speaker answers. You can also say “Stop”.');
+    expect(html).toContain('Stopping as soon as Bob’s speaker answers.');
     // The link comes back and the service's replayed state is still Pasta ringing: the stop goes out with the new
     // connection, once (ISC-207).
     r.clock.advance(PAT_RECONNECT_MS[0]);
@@ -1327,7 +1327,7 @@ describe('ISC-185: an owed STOP is for the timers on the card when it was tapped
     expect(st.ringing?.stopOwed).toBe(false);
     expect(st.ringing?.stopAsked).toBe(false);
     expect(layer(st)).not.toContain('data-timers="stop-owed"');
-    expect(layer(st)).toContain('or say “Stop”');
+    expect(layer(st)).not.toContain('wall-timer-done-say');
     expect(layer(st)).toContain('Pasta and Tea');
     // The link comes back: nothing is sent for a stop nobody asked of Tea, and the card names both.
     linkBack(r);
@@ -1343,13 +1343,17 @@ describe('ISC-185: an owed STOP is for the timers on the card when it was tapped
 });
 
 describe('ISC-186: STOP keeps its size whatever the names', () => {
-  test('long names: three 80-character names cap their own block, and STOP, the bell and "or say Stop" keep theirs', () => {
+  test('long names: three 80-character names cap their own block, and STOP, the bell and the owed-stop line keep theirs', () => {
     const long = (n: number) => `White chocolate macadamia nut cookies with walnuts for Wednesday morning breakfast ${n}`;
     const r = rig();
     for (const n of [1, 2, 3]) ticking(r, `c${n}`, long(n), 60);
     r.clock.advance(60_000);
     ringing(r, 'c1', long(1), 60);
+    // The say line exists only while a Stop is owed, so the card under test owes one.
+    r.socket().onclose?.({});
+    tap(layerTree(r.timers.state(), true, { stop: () => r.timers.stop() }), 'stop');
     const st = r.timers.state();
+    expect(st.ringing?.stopOwed).toBe(true);
     expect(ids(st.ringing?.timers)).toEqual(['c1', 'c2', 'c3']);
     for (const t of st.ringing!.timers) expect(t.name.length).toBe(80);
     const html = layer(st);
@@ -1384,7 +1388,7 @@ describe('ISC-186: STOP keeps its size whatever the names', () => {
     };
     const tallest = Math.max(cap(name, px(name, 'font-size')), cap(longName, px(longName, 'font-size')));
     // The card's own parts at their tallest add up inside its cap, so nothing below the names is ever clipped.
-    // "or say Stop" is budgeted at two lines, the length of the owed-stop sentence; the real pixels are measured in Chrome.
+    // The owed-stop line is budgeted at two lines; the real pixels are measured in Chrome.
     const card = rule('.wall-timer-done-card');
     expect(card).not.toMatch(/display: (flex|grid)/);
     const [, padTop, padBottom] = /padding: ([\d.]+)px [\d.]+px ([\d.]+)px;/.exec(card)!.map(Number);
