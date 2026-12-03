@@ -175,7 +175,7 @@ describe('ISC-42, ISC-43: her button', () => {
     expect(card(r.feed.state())).not.toContain('data-pat="stop"');
     r.socket().event('listening');
     const up = card(r.feed.state());
-    expect(up).toMatch(/<button type="button" class="wall-pat-stop" data-pat="stop" data-no-press="" aria-label="Stop Pat"><\/button>/);
+    expect(up).toMatch(/<button type="button" class="wall-pat-stop" data-pat="stop" data-no-press="" aria-label="Stop Bob"><\/button>/);
     // The card's button is the same tap as PAT: it cancels her run and the light goes.
     r.feed.tap();
     expect(commands(r.socket())).toEqual(['cancel_run']);
@@ -750,11 +750,11 @@ describe('ISC-50 to ISC-56: the glow, the words, the finish', () => {
     expect(stateAt((s) => s.event('listening')).phase).toBe('listening');
   });
 
-  test('words: listening, thinking and speaking show Listening, Thinking and Pat', () => {
+  test('words: listening, thinking and speaking show Listening, Thinking and Bob', () => {
     const cases: [(s: FakeSocket) => void, string][] = [
       [(s) => s.event('listening'), 'Listening'],
       [(s) => (s.event('listening'), s.event('thinking')), 'Thinking'],
-      [(s) => (s.event('listening'), s.event('tts_text', { text: 'Hi.' })), 'Pat'],
+      [(s) => (s.event('listening'), s.event('tts_text', { text: 'Hi.' })), 'Bob'],
     ];
     const words = cases.map(([go, want]) => {
       const html = layer(stateAt(go));
@@ -1126,7 +1126,7 @@ describe('ISC-9, ISC-94 and the repo guards: told without colour, moved without 
       { ...initialPatState(true, 0), link: 'open' as const },
       { ...initialPatState(true, 0), link: 'open' as const, phase: 'listening' as const },
     ]) {
-      lines.add(/<b>PAT<\/b><span>([^<]*)</.exec(renderToStaticMarkup(createElement(PatButtonView, { state: st, onTap: () => {} })))![1]!);
+      lines.add(/<b>BOB<\/b><span>([^<]*)</.exec(renderToStaticMarkup(createElement(PatButtonView, { state: st, onTap: () => {} })))![1]!);
     }
     expect(lines.size).toBe(6);
   });

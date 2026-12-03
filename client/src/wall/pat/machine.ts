@@ -39,18 +39,18 @@ export const PAT_TIMING = {
 
 /** The plain lines, in words a child can read (ISC-45). */
 export const PAT_LINES = {
-  noHouse: "Pat can't reach the house right now. Try again in a little while.",
-  error: "Pat didn't catch that. Please try again.",
-  dropped: 'Pat stopped listening. Try again in a moment.',
-  notReady: "Pat isn't ready yet. Try again in a moment.",
-  muted: "Pat's microphone is off.",
+  noHouse: "Bob can't reach the house right now. Try again in a little while.",
+  error: "Bob didn't catch that. Please try again.",
+  dropped: 'Bob stopped listening. Try again in a moment.',
+  notReady: "Bob isn't ready yet. Try again in a moment.",
+  muted: "Bob's microphone is off.",
 } as const;
 
 /** The word on her card for each phase (ISC-51). */
 export const PAT_WORDS: Record<Exclude<PatPhase, 'idle'>, string> = {
   listening: 'Listening',
   thinking: 'Thinking',
-  speaking: 'Pat',
+  speaking: 'Bob',
   message: 'Sorry',
 };
 

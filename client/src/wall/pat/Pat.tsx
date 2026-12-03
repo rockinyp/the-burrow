@@ -172,9 +172,20 @@ export function patNowOf(now: PatState): PatNow {
 }
 
 /** The dock's PAT door: her orb, her name, and what she can do right now in words. */
+/**
+ * The door the family taps. On a `voice=1` page (the upstream Pi voice rig,
+ * a future touch panel) the feed is wanted and the tap stays the feed's own
+ * start_listening toggle, untouched. With no voice feed on this build the
+ * door opens Bob — the family's Hermes voice assistant webapp, signed in in
+ * the panel's own browser, mic already granted — in a new tab so the wall
+ * board stays alive underneath it.
+ */
+export const BOB_URL = 'https://hermes.schmoyer.me/';
+
 export function PatButton() {
   const { state, toggle } = usePatContext();
-  return <PatButtonView state={state} onTap={toggle} />;
+  const openBob = () => { window.open(BOB_URL, '_blank'); };
+  return <PatButtonView state={state} onTap={state.wanted ? toggle : openBob} />;
 }
 
 export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => void }) {
@@ -187,7 +198,7 @@ export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => 
       data-pat="button"
       data-pat-status={status}
       aria-pressed={patActive(state)}
-      aria-label={`Pat: ${line}`}
+      aria-label={`Bob: ${line}`}
       onClick={onTap}
     >
       <span className="wall-pat-orb" aria-hidden="true">
@@ -195,7 +206,7 @@ export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => 
         <i className="wall-pat-orb-mark" />
       </span>
       <span className="wall-pat-door-words">
-        <b>PAT</b>
+        <b>BOB</b>
         <span>{line}</span>
       </span>
     </button>
@@ -264,7 +275,7 @@ export function PatLayerView({ state, onStop }: { state: PatState; onStop?: () =
             className="wall-pat-stop"
             data-pat="stop"
             data-no-press=""
-            aria-label={phase === 'message' ? 'Put this away' : 'Stop Pat'}
+            aria-label={phase === 'message' ? 'Put this away' : 'Stop Bob'}
             onClick={onStop}
           />
         ) : null}
