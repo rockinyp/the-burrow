@@ -331,6 +331,20 @@ describe('the wall route: fenced, checked, and one request to the house', () => 
     r.app.db.close();
   });
 
+  test('cancels do not draw on the burst: start-and-cancel pairs never lock the next start out', async () => {
+    const r = rig();
+    // Three starts, six cancels: with cancels counting, the next start would be
+    // the seventh tap inside the minute and refused. It goes through.
+    for (let n = 0; n < 3; n++) {
+      expect((await r.call(ask()))?.status).toBe(200);
+      expect((await r.call(ask(), { path: door.TIMER_CANCEL_PATH }))?.status).toBe(200);
+      expect((await r.call(ask(), { path: door.TIMER_CANCEL_PATH }))?.status).toBe(200);
+    }
+    expect((await r.call(ask()))?.status).toBe(200);
+    expect(r.sent.length).toBe(10);
+    r.app.db.close();
+  });
+
   test('POST /timer-cancel cancels named and unnamed timers, enforces BURROW_WALL_NETS, and audits without the name (ISC-18)', async () => {
     const r = rig();
     expect((await r.call(ask(), { path: door.TIMER_CANCEL_PATH, ip: AT_THE_STUDIO }))?.status).toBe(404);

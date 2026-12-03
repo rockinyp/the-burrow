@@ -270,8 +270,12 @@ export function createTimerStartApi(deps: TimerStartDeps): (ctx: PanelApiCtx) =>
     if (!send || !built.ok) return settle('not_set_up');
 
     while (starts.length && at - starts[0]! > TIMER_BURST_MS) starts.shift();
-    if (starts.length >= TIMER_BURST) return settle('too_many');
-    starts.push(at);
+    // Only starts draw on the burst: a cancel is the child doing the right
+    // thing and must never be the reason the next start is refused.
+    if (!isCancel) {
+      if (starts.length >= TIMER_BURST) return settle('too_many');
+      starts.push(at);
+    }
 
     let reply: unknown;
     try {
