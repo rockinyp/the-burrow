@@ -55,7 +55,7 @@ export const PAT_WORDS: Record<Exclude<PatPhase, 'idle'>, string> = {
 };
 
 export type PatLink = 'connecting' | 'open' | 'closed';
-export type PatCommand = 'start_listening' | 'cancel_run';
+export type PatCommand = 'start_listening' | 'stop_listening' | 'cancel_run';
 
 export interface PatState {
   /** This page's address carries voice=1, so it opens the feed at all. */
@@ -207,7 +207,9 @@ function openTurn(state: PatState, phase: PatPhase, now: number): PatState {
  * the new run's own `listening` like any other run's.
  */
 function newRun(state: PatState): PatState {
-  return { ...state, runSeen: false, ignoring: false };
+  // stoppedAt clears with each run: a past run's tap-to-finish must not make the
+  // next run's first tap a Stop (tap-to-finish, ISC fork).
+  return { ...state, runSeen: false, ignoring: false, stoppedAt: null };
 }
 
 /** Keep the turn going in `phase`, opening it first if she was closed or showing a line. */
@@ -360,6 +362,12 @@ function onEvent(state: PatState, ev: PatFeedEvent, now: number): PatState {
 function onTap(state: PatState, now: number): PatStep {
   if (!state.wanted) return { state, command: null };
   if (inTurn(state)) {
+    // While she listens, one tap is "that is all I wanted to say": the mic cuts and the
+    // service processes the take at once. A second tap inside the double-tap window,
+    // or any tap once she thinks or speaks, is a Stop like before (tap-to-finish).
+    if (state.phase === 'listening' && state.stoppedAt === null) {
+      return { state: { ...state, stoppedAt: now }, command: 'stop_listening' };
+    }
     const cleared = { ...close(state, now), stoppedAt: now };
     // A Stop: the page clears itself at once, ignores what is left of this run, and cancels it. In the
     // closing grace the feed has already ended the run, so the card only goes: a cancel then would stop

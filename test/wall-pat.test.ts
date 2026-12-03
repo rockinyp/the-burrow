@@ -176,9 +176,13 @@ describe('ISC-42, ISC-43: her button', () => {
     r.socket().event('listening');
     const up = card(r.feed.state());
     expect(up).toMatch(/<button type="button" class="wall-pat-stop" data-pat="stop" data-no-press="" aria-label="Stop Bob"><\/button>/);
-    // The card's button is the same tap as PAT: it cancels her run and the light goes.
+    // The card's button is the same tap as PAT: while she listens one tap finishes the
+    // take (stop_listening, the mic cuts and it processes at once), two taps stop her.
     r.feed.tap();
-    expect(commands(r.socket())).toEqual(['cancel_run']);
+    expect(commands(r.socket())).toEqual(['stop_listening']);
+    expect(phase(r)).toBe('listening');
+    r.feed.tap();
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run']);
     expect(phase(r)).toBe('idle');
     expect(source('client/src/wall/pat/Pat.tsx')).toContain('return <PatLayerView state={state} onStop={toggle} />;');
     // It is the one part of the layer a finger can hit; the rest stays tap-through.
@@ -200,7 +204,8 @@ describe('ISC-42, ISC-43: her button', () => {
     r.socket().event('tts_speaking');
     r.feed.tap();
     expect(r.socket().sent).toEqual([
-      '{"command":"start_listening"}', '{"command":"cancel_run"}',
+      '{"command":"start_listening"}', '{"command":"stop_listening"}',
+      '{"command":"cancel_run"}',
       '{"command":"start_listening"}', '{"command":"cancel_run"}',
     ]);
   });
@@ -218,16 +223,32 @@ function sourcesUnder(dir: string): { path: string; text: string }[] {
 describe('ISC-146: a Stop sends the voice service one cancel_run, and the page never touches the microphone', () => {
   const sent = (r: Rig) => r.sockets.flatMap((s) => s.sent);
 
-  test('cancel: in every phase, the microphone on or off, a Stop clears her at once and sends one cancel_run, and nothing follows', () => {
-    const into: Record<string, (s: FakeSocket) => void> = {
+  test('cancel: in every phase, the microphone on or off, a tap finishes a listening take and a Stop clears her at once', () => {
+    const finish: Record<string, (s: FakeSocket) => void> = {
       'the chime after a wake': (s) => s.event('wake_word_detected', WAKE),
       listening: (s) => s.event('listening'),
+    };
+    const stop: Record<string, (s: FakeSocket) => void> = {
       thinking: (s) => (s.event('listening'), s.event('thinking')),
       'her answer on the card before it plays': (s) => (s.event('listening'), s.event('thinking'), s.event('tts_text', { text: 'Sure.' })),
       speaking: (s) => (s.event('listening'), s.event('thinking'), s.event('tts_speaking'), s.event('tts_text', { text: 'Sure.' })),
     };
     for (const muted of [false, true]) {
-      for (const [name, go] of Object.entries(into)) {
+      for (const [name, go] of Object.entries(finish)) {
+        const r = rig({ muted });
+        go(r.socket());
+        expect(phase(r), name).toBe('listening');
+        // One tap while she listens: the mic cuts and the take processes; she stays up.
+        r.feed.tap();
+        expect(phase(r), name).toBe('listening');
+        expect(sent(r), name).toEqual(['{"command":"stop_listening"}']);
+        r.feed.tap();
+        expect(phase(r), name).toBe('idle');
+        expect(sent(r), name).toEqual(['{"command":"stop_listening"}', '{"command":"cancel_run"}']);
+        r.clock.advance(PAT_TIMING.holdMs * 2);
+        expect(sent(r), name).toEqual(['{"command":"stop_listening"}', '{"command":"cancel_run"}']);
+      }
+      for (const [name, go] of Object.entries(stop)) {
         const r = rig({ muted });
         go(r.socket());
         expect(phase(r), name).not.toBe('idle');
@@ -244,19 +265,28 @@ describe('ISC-146: a Stop sends the voice service one cancel_run, and the page n
   test('cancel: a second tap within 700 ms of a Stop is the same press and starts nothing; a tap after that starts her', () => {
     const r = rig();
     r.socket().event('listening');
+    // The finish tap: the take processes at once, and she stays up.
     r.feed.tap();
+    expect(commands(r.socket())).toEqual(['stop_listening']);
+    expect(phase(r)).toBe('listening');
     r.clock.advance(699);
+    // The Stop on top of it: she clears at once.
     r.feed.tap();
-    expect(commands(r.socket())).toEqual(['cancel_run']);
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run']);
     expect(phase(r)).toBe('idle');
     r.clock.advance(1);
+    // 700 ms from the Stop: the same press, starts nothing.
     r.feed.tap();
-    expect(commands(r.socket())).toEqual(['cancel_run', 'start_listening']);
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run']);
+    r.clock.advance(700);
+    // Past the window: a tap starts her.
+    r.feed.tap();
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run', 'start_listening']);
     expect(phase(r)).toBe('listening');
   });
 
   test('cancel: the page has two commands, and no microphone command or stop_pipeline is anywhere in its Pat code', () => {
-    expect(source('client/src/wall/pat/machine.ts')).toContain("export type PatCommand = 'start_listening' | 'cancel_run';");
+    expect(source('client/src/wall/pat/machine.ts')).toContain("export type PatCommand = 'start_listening' | 'stop_listening' | 'cancel_run';");
     const wall = sourcesUnder('client/src/wall');
     expect(wall.length).toBeGreaterThan(30);
     for (const { path, text } of wall) expect(text, path).not.toMatch(/mute_mic/);
@@ -287,7 +317,7 @@ describe('ISC-161: whenever the page ends a turn the feed did not, it tells the 
 
   test('ends a turn: a tap, each watchdog, the microphone turned off and the house lost mid-turn each send one cancel_run at once', () => {
     const endings: [string, (r: Rig) => void][] = [
-      ['a tap', (r) => { r.socket().event('listening'); r.feed.tap(); }],
+      ['a tap', (r) => { r.socket().event('listening'); r.feed.tap(); r.feed.tap(); }],
       ['the house lost mid-turn', (r) => { r.socket().event('listening'); r.socket().event('disconnected'); }],
       ['a wake nothing confirmed in 4 s', (r) => { r.socket().event('wake_word_detected', WAKE); r.clock.advance(PAT_TIMING.confirmMs); }],
       ['a start tap nothing confirmed in 4 s', (r) => { r.feed.tap(); r.clock.advance(PAT_TIMING.confirmMs); }],
@@ -299,9 +329,9 @@ describe('ISC-161: whenever the page ends a turn the feed did not, it tells the 
       const r = rig();
       end(r);
       expect(['idle', 'message'], name).toContain(phase(r));
-      expect(others(r.socket()), name).toEqual(['cancel_run']);
+      expect(others(r.socket()), name).toEqual(name === 'a tap' ? ['stop_listening', 'cancel_run'] : ['cancel_run']);
       r.clock.advance(60_000);
-      expect(others(r.socket()), name).toEqual(['cancel_run']);
+      expect(others(r.socket()), name).toEqual(name === 'a tap' ? ['stop_listening', 'cancel_run'] : ['cancel_run']);
     }
   });
 
@@ -348,7 +378,8 @@ describe('ISC-161: whenever the page ends a turn the feed did not, it tells the 
     const r = rig();
     r.socket().event('listening');
     r.feed.tap();
-    expect(commands(r.socket())).toEqual(['cancel_run']);
+    r.feed.tap();
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run']);
     dropFor(r, 1_000);
     snapshot(r);
     r.socket().event('listening'); // the replay: the stopped run, or a new one, the page cannot tell
@@ -1271,22 +1302,26 @@ describe('replay: frames recorded from the real feed', () => {
     expect(live[1]!.phase).toBe('listening');
   });
 
-  test('a tap that stopped a run while it was still listening: the rest of that run never lights her again', () => {
-    // The tap cancels the run, and the service drops the rest of it; should any of that run still
-    // reach the page, the page cleared itself at the tap and ignores it.
+  test('a tap while she listens finishes the take: the rest of that run still lights her, and a second tap stops it', () => {
+    // The finish tap sends stop_listening: the mic cuts and the service processes what it
+    // has; the run is alive to its last event. A tap on top of it is the Stop, and the rest
+    // of the run never shows again.
     const r = rig();
     r.socket().event('listening');
     r.feed.tap();
-    expect(commands(r.socket())).toEqual(['cancel_run']);
-    expect(phase(r)).toBe('idle');
+    expect(commands(r.socket())).toEqual(['stop_listening']);
+    expect(phase(r)).toBe('listening');
     r.clock.advance(3_000);
     r.socket().event('stt_text', { text: 'what is for dinner' });
     r.socket().event('thinking');
     r.clock.advance(1_500);
     r.socket().event('tts_speaking');
     r.socket().event('tts_text', { text: 'Tacos tonight.' });
+    expect(phase(r)).toBe('speaking');
+    expect(r.feed.state().heard).toBe('what is for dinner');
+    r.feed.tap();
+    expect(commands(r.socket())).toEqual(['stop_listening', 'cancel_run']);
     expect(phase(r)).toBe('idle');
-    expect(r.feed.state().heard).toBe('');
     r.socket().event('tts_finished');
     r.socket().event('idle');
     // That run is over: the next wake is a new turn and lights her.
