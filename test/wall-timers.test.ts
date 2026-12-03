@@ -1272,6 +1272,24 @@ describe('ISC-184: a timer reaching zero as an unanswered alarm rings out', () =
     expect(layer(st)).toContain('is done');
   });
 
+  test('the fork’s ring: a done card the page raises itself tells the service to ring; one the feed announced does not echo', () => {
+    // No Pi voice service in this house — the panel Mac's relay is the service,
+    // so the page must ASK it to ring when the page's own count ends a timer.
+    const r = rig();
+    ticking(r, 't', 'tea', 60);
+    r.clock.advance(60_000);
+    r.clock.advance(TIMER_TIMING.ringGraceMs);
+    expect(r.timers.state().ringing?.heard).toBe(false);
+    expect(r.sent().filter((c) => c === 'timer_ringing').length).toBe(1);
+    // The alarm sounds until Stop; the Stop tap ends it on the feed.
+    tap(layerTree(r.timers.state(), true, { stop: () => r.timers.stop() }), 'stop');
+    expect(r.sent().filter((c) => c === 'stop_timer_ringing').length).toBe(1);
+    // A ring the feed itself announced needs no echo: nothing more goes out.
+    const r2 = rig();
+    ringing(r2, 'p', 'pasta', 600);
+    expect(r2.sent()).toEqual([]);
+  });
+
   test('limit boundary: one that reached zero before the limit still belongs to the old alarm, even when one clock step covers both', () => {
     // In the rig: Tea a second before the limit joins Pasta's card, and both go quiet together.
     const r = rig();

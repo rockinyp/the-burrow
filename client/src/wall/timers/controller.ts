@@ -58,6 +58,7 @@ export function createWallTimers(deps: WallTimersDeps): WallTimers {
 
   const apply = (input: TimersInput) => {
     if (disposed) return;
+    const wasRinging = state.ringing !== null;
     const step = timersStep(state, input, deps.now());
     const changed = step.state !== state;
     state = step.state;
@@ -66,6 +67,13 @@ export function createWallTimers(deps: WallTimersDeps): WallTimers {
     // A command the model asked for is sent and the model told how it went: one that did not go out is owed again,
     // never dropped (ISC-151); one that did takes its card with it (ISC-181).
     if (step.command) apply({ kind: deps.send(step.command) ? 'sent' : 'unsent' });
+    // THE FORK'S RING: upstream the Pi voice service's speaker rings the alarm
+    // and the page only draws the card. This house has no Pi — the bob-relay on
+    // the panel Mac is the voice service — so when the page raises the done
+    // card from its own count (`heard` false; a feed-rung alarm needs no echo)
+    // it tells the service to ring. Its Stop (stop_timer_ringing, ISC-121) and
+    // the model's own ring limit (TIMER_RING_LIMIT_SECONDS) both end it.
+    if (!wasRinging && state.ringing && !state.ringing.heard) deps.send('timer_ringing');
   };
 
   return {
