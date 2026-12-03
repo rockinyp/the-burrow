@@ -14,7 +14,7 @@
 import { call, type CalendarEvent, type CalendarFeed } from '../../api.ts';
 import { createAnswerOrder } from '../../answer-order.ts';
 import { houseDay } from '../home/header.ts';
-import { workOf } from '../people/match.ts';
+import { feedOwners } from '../people/match.ts';
 import { PANEL_POLL_MS, PANEL_READ_TIMEOUT_MS } from '../home/reader.ts';
 
 // ── days as YYYY-MM-DD, at noon UTC (the same arithmetic as screens/Calendar.tsx) ──
@@ -253,6 +253,8 @@ export type KeptState = 'kept' | 'before' | 'after' | 'unread' | 'unknown';
 export type MonthChip = {
   id: string;
   title: string;
+  /** The feed the event came from: an unnamed event wears that feed's owner's face (match.ts). */
+  feed: string;
   /**
    * '9 AM', 'till 2 AM' on an event's last day, 'All day' on the days between or for an all-day event that
    * has no lane left; on the days between of a timed event a week or longer, its dates ('25 Nov–3 Dec').
@@ -269,6 +271,8 @@ export type MonthBar = {
   id: string;
   title: string;
   work: boolean;
+  /** The feed the event came from: an unnamed event wears that feed's owner's face (match.ts). */
+  feed: string;
   /** 0 to 6: the columns this week the bar lies across. */
   from: number;
   to: number;
@@ -331,10 +335,11 @@ export type MonthModel = {
   /** 'Dad': whose work the work mark stands for. */
   work: string;
   /**
-   * The family member the work calendar is bound to, so a work event wears their face first (run ISA
-   * wall-kit ISC-16, match.ts `workOf`); null when it names nobody.
+   * Every feed bound to a person, as `feed id → person id` (match.ts `feedOwners`): an event from a
+   * bound feed wears its owner's face when its title names no one; a title that names someone wears
+   * only the people it names (run ISA wall-kit ISC-16, generalized).
    */
-  workPerson: string | null;
+  owners: Readonly<Record<string, string>>;
   /** The words a quiet week says: a quiet week is only quiet when the newest read succeeded and the calendar is fresh. */
   quietWords: string;
   /** The newest read failed or the calendar is not fresh: a day with nothing drawn is not known to be empty. */
@@ -416,6 +421,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
         id: event.id,
         title: event.title,
         work: event.feed === 'work',
+        feed: event.feed,
         from,
         to,
         lane,
@@ -438,6 +444,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
       const timed = [...ownTimed.filter((event) => !longDates(event)), ...ownTimed.filter((event) => longDates(event))].map((event): MonthChip => ({
         id: event.id,
         title: event.title,
+        feed: event.feed,
         ...chipTime(event, day),
         work: event.feed === 'work',
         done: isToday && eventDone(event, now),
@@ -445,7 +452,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
       // Today lists what is still to come first; what is over goes last, struck, and folds first.
       if (isToday) timed.sort((a, b) => Number(a.done) - Number(b.done));
       const spilled = (overflow.get(day) ?? []).map((event): MonthChip => ({
-        id: event.id, title: event.title, time: 'All day', dates: longDates(event), work: event.feed === 'work', done: false,
+        id: event.id, title: event.title, feed: event.feed, time: 'All day', dates: longDates(event), work: event.feed === 'work', done: false,
       }));
       const top = bars.reduce((lane, bar) => (bar.from <= column && bar.to >= column ? Math.max(lane, bar.lane) : lane), -1);
       return {
@@ -504,7 +511,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
     blind,
     status: monthStatus({ key: MONTHS[cursor.month]!, data: data && data.month === key ? data : null, failed, ownDays, window, health }),
     work: (data?.work_label ?? '').trim() || 'Work',
-    workPerson: data && data.month === key ? workOf(data, 'work:') : null,
+    owners: data && data.month === key ? feedOwners(data) : {},
     quietWords: health?.fresh && !failed ? 'A quiet week: nothing on the calendar' : 'Not sure about this week: the wall cannot tell what is on',
     unsure: !(health?.fresh && !failed),
   };
@@ -669,7 +676,7 @@ export function capLanes(week: MonthWeek, lanes: number): MonthWeek {
     days: week.days.map((cell) => ({
       ...cell,
       chips: [
-        ...moved.filter((bar) => covers(bar, cell.column)).map((bar): MonthChip => ({ id: bar.id, title: bar.title, time: 'All day', dates: bar.dates ?? null, work: bar.work, done: false })),
+        ...moved.filter((bar) => covers(bar, cell.column)).map((bar): MonthChip => ({ id: bar.id, title: bar.title, feed: bar.feed, time: 'All day', dates: bar.dates ?? null, work: bar.work, done: false })),
         ...cell.chips,
       ],
       listRow: bars.reduce((row, bar) => (covers(bar, cell.column) ? Math.max(row, bar.lane + 1) : row), 0),
@@ -692,6 +699,8 @@ export type DayRow = {
   /** '8 AM', 'All day', or 'Fri–Sun' for an all-day event over two to six days. */
   time: string;
   title: string;
+  /** The feed the event came from: an unnamed row wears that feed's owner's face (match.ts). */
+  feed: string;
   work: boolean;
   done: boolean;
   next: boolean;
@@ -711,10 +720,11 @@ export type DayCard = {
   /** What the card says when it lists nothing. */
   none: string | null;
   /**
-   * The person whose work the work calendar is (match.ts `workOf`), so a work row wears their face
-   * (run ISA wall-kit ISC-16); null or absent when the calendar names nobody.
+   * Every feed bound to a person, as `feed id → person id` (match.ts `feedOwners`), so an unnamed
+   * row wears the face of the person whose calendar it came from (run ISA wall-kit ISC-16,
+   * generalized); absent when no feed is bound.
    */
-  workPerson?: string | null;
+  owners?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -772,6 +782,7 @@ export function dayCard(day: string, data: WallCalendarMonth | null, kept: KeptW
       ? (event.days.length > 1 && !longDates(event) ? rangeWords(event) : 'All day')
       : timedPart(event, day),
     title: event.title,
+    feed: event.feed,
     work: event.feed === 'work',
     done: isToday && eventDone(event, now),
     next: event === next,
@@ -781,7 +792,7 @@ export function dayCard(day: string, data: WallCalendarMonth | null, kept: KeptW
   const none = rows.length > 0 ? null
     : unsure.length === 0 ? 'Nothing on the calendar this day.'
     : `Not sure what is on: ${unsure.join(' · ').replace(/^./, (c) => c.toLowerCase())}.`;
-  return { day, title, today: isToday, sub, rows, none, workPerson: workOf(data, 'work:') };
+  return { day, title, today: isToday, sub, rows, none, owners: feedOwners(data) };
 }
 
 /**

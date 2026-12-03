@@ -409,10 +409,10 @@ export function viewFeeds(db: DB, at: number): CalendarFeed[] {
 }
 
 /**
- * The family's copy of the feeds — a NAME, a state, and nothing to identify with.
+ * The family's copy of the feeds — a NAME, a state, and no account to identify with.
  *
- * Three things come off here, and all three are the Keeper's business rather
- * than the family's:
+ * Two things come off here, and both are the Keeper's business rather than the
+ * family's:
  *
  *   `last_error`     — why a feed broke. The family sees `stale`; the pill says
  *                      "not sure". A reason is a Keeper's diagnostic.
@@ -420,15 +420,13 @@ export function viewFeeds(db: DB, at: number): CalendarFeed[] {
  *                      and the family's account both landed on `/api/panel`,
  *                      which takes NO LOGIN at all: anyone on house WiFi could
  *                      read them off the kitchen wall.
- *   `person.id`      — the bound person's internal user id, on every surface, to
- *                      say a thing the NAME already says. The name is what "Dad
- *                      is busy" is built from, so the name stays and the
- *                      identifier goes.
  *
- * `person.id` becomes `''` rather than disappearing because the shared contract
- * (`client/src/api.ts` § THE SHARED CONTRACT) types it `{ id: string; name:
- * string } | null` — dropping the field would be a contract change, and an
- * empty id is both inside the contract and unusable as a handle.
+ * `person.id` STAYS (the fork's change): an event from a feed bound to a
+ * person wears that person's face when its title names no one, and the wall's
+ * face rings are drawn by id — the same id the panel's pensieve face URLs,
+ * tasks rota and school sheets already carry. The name still follows the one
+ * name seam (a girl reads "Daddy · work"); the id is a drawing handle, not a
+ * login.
  */
 export function forFamily(db: DB, feeds: CalendarFeed[], viewerId: string | null = null): CalendarFeed[] {
   // A label derived from the person's name follows the one name seam (a girl
@@ -441,7 +439,7 @@ export function forFamily(db: DB, feeds: CalendarFeed[], viewerId: string | null
       label: feed.person && !guestVisible(db, feed.person.id, viewerId)
         ? 'Work · work'
         : feed.id === 'work' && name && derived ? `${name} · work` : feed.label,
-      person: feed.person ? { id: '', name: name! } : null,
+      person: feed.person ? { id: feed.person.id, name: name! } : null,
       account_email: null,
       last_error: null,
     };

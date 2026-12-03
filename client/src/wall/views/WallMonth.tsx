@@ -134,14 +134,15 @@ function cellLabel(cell: MonthCell, longName: string, unsure: boolean): string {
 
 /**
  * An event's faces on its line or bar (run ISA wall-kit F1, ISC-12 to ISC-16;
- * approved mockup beats-10-month.html): the people its title names, or the whole family's mark,
- * a work event its person's face first. Nothing until a parent has chosen someone's face (facesChosen,
+ * approved mockup beats-10-month.html): the people its title names, or the face of the person
+ * whose calendar it came from when it names no one, or the whole family's mark for an unnamed
+ * event from an unbound feed. Nothing until a parent has chosen someone's face (facesChosen,
  * the Today card's rule), so until then the month is drawn exactly as it was before faces.
  */
-function MonthFaces({ title, work, model, size }: { title: string; work: boolean; model: MonthModel; size: 'chip' | 'tiny' }) {
+function MonthFaces({ title, feed, model, size }: { title: string; feed: string; model: MonthModel; size: 'chip' | 'tiny' }) {
   const people = useWallPeople();
   if (!facesChosen(people)) return null;
-  return <EventRings faces={eventFaces(title, people, work ? model.workPerson : null)} size={size} />;
+  return <EventRings faces={eventFaces(title, people, model.owners[feed] ?? null)} size={size} />;
 }
 
 function Chip({ chip, work, model }: { chip: MonthChip; work: string; model: MonthModel }) {
@@ -155,7 +156,7 @@ function Chip({ chip, work, model }: { chip: MonthChip; work: string; model: Mon
         {chip.work ? <WorkCase label={owner ? `${owner}'s work` : 'Work'} /> : null}
         {chip.title}
       </span>
-      <MonthFaces title={chip.title} work={chip.work} model={model} size="chip" />
+      <MonthFaces title={chip.title} feed={chip.feed} model={model} size="chip" />
     </div>
   );
 }
@@ -171,7 +172,7 @@ function Bar({ bar, mark, model }: { bar: MonthBar; mark: string; model: MonthMo
         {bar.title}
         {bar.range ? <span className="wall-month-range"> · {bar.range}</span> : null}
       </span>
-      {bar.startsHere ? <MonthFaces title={bar.title} work={bar.work} model={model} size="chip" /> : null}
+      {bar.startsHere ? <MonthFaces title={bar.title} feed={bar.feed} model={model} size="chip" /> : null}
       {bar.endsHere ? null : <Arrow way="right" />}
     </div>
   );
@@ -477,7 +478,7 @@ export function WallDaySheet({ card, mark, onClose, start = SHEET_START, extra =
                 {row.work ? <span className="wall-month-tag">{mark}</span> : null}
                 {row.title}
               </b>
-              {faces ? <span className="wall-month-row-faces"><EventPeople title={row.title} past={row.done} work={row.work ? card.workPerson ?? null : null} /></span> : null}
+              {faces ? <span className="wall-month-row-faces"><EventPeople title={row.title} past={row.done} owner={card.owners?.[row.feed] ?? null} /></span> : null}
             </div>
           ))}
         </div>

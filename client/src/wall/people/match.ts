@@ -67,30 +67,48 @@ export function peopleInTitle(title: string, people: readonly NamedPerson[]): st
   return ids;
 }
 
-/** Whose faces an event wears: the people it names, or the whole family's mark when it names none (ISC-14). */
+/** Whose faces an event wears: the people it names, its feed's owner, or the whole family's mark (ISC-14). */
 export type EventFaces = { kind: 'people'; ids: string[] } | { kind: 'family' };
 
 /**
- * The faces one event wears. `work` is the person whose work calendar the
- * event came from: a work event wears their face first, then anyone else its
- * title names (ISC-16), and never the whole family's mark.
+ * The faces one event wears. `owner` is the person the event's feed is bound
+ * to (the person whose calendar it came from — `ownerOf` in this file). A
+ * title marked "(Family)" is the whole family's, wherever it lives. The
+ * people the title names come next and alone (a title that names someone is
+ * about them, not about the calendar it arrived on); an unnamed event wears
+ * its owner's face; only an unnamed event from an unbound feed (the family's,
+ * or a shared one like the kids') wears the whole family's mark.
  */
-export function eventFaces(title: string, people: readonly NamedPerson[], work: string | null = null): EventFaces {
+export function eventFaces(title: string, people: readonly NamedPerson[], owner: string | null = null): EventFaces {
+  if (FAMILY_MARKER.test(title.trim())) return { kind: 'family' };
   const named = peopleInTitle(title, people);
-  const ids = work ? [work, ...named.filter((id) => id !== work)] : named;
-  return ids.length ? { kind: 'people', ids } : { kind: 'family' };
+  if (named.length) return { kind: 'people', ids: named };
+  return owner ? { kind: 'people', ids: [owner] } : { kind: 'family' };
 }
+
+/** A title marked "(Family)" — any case, with or without inner spaces — is the whole family's, even on someone's personal calendar. */
+const FAMILY_MARKER = /\(\s*family\s*\)/i;
 
 /** The calendar's shapes this reader needs, so the reader never imports the calendar's own files. */
 type FeedLike = { id: string; person: { id: string } | null };
 type DayLike = { feeds?: readonly FeedLike[] | null };
 
 /**
- * The person whose work an event is, or null for a family event: an event id
- * is `${feed}:${googleEventId}` (client/src/api.ts, CalendarEvent), and the
- * work feed names the person it is bound to.
+ * The person a feed's events belong to, or null: an event id is
+ * `${feed}:${googleEventId}` (client/src/api.ts, CalendarEvent), and any
+ * feed bound to a person (the work feed, a mirrored personal calendar)
+ * names that person. An unbound feed (the family's, or a shared one like
+ * the kids') owns nobody, so its unnamed events are the whole family's.
  */
-export function workOf(calendar: DayLike | null | undefined, eventId: string): string | null {
-  if (!eventId.startsWith('work:')) return null;
-  return calendar?.feeds?.find((feed) => feed.id === 'work')?.person?.id || null;
+export function ownerOf(calendar: DayLike | null | undefined, eventId: string): string | null {
+  const feed = eventId.slice(0, eventId.indexOf(':'));
+  if (!feed) return null;
+  return calendar?.feeds?.find((one) => one.id === feed)?.person?.id || null;
+}
+
+/** Every feed bound to a person, as `feed id → person id`: an event from that feed wears their face when its title names no one. */
+export function feedOwners(calendar: DayLike | null | undefined): Readonly<Record<string, string>> {
+  const owners: Record<string, string> = {};
+  for (const feed of calendar?.feeds ?? []) if (feed.person?.id) owners[feed.id] = feed.person.id;
+  return owners;
 }

@@ -18,7 +18,7 @@
  */
 import { call, type CalendarEvent, type CalendarFeed } from '../../../api.ts';
 import type { WallPerson } from '../../../api.ts';
-import { eventFaces, workOf, type EventFaces } from '../../people/match.ts';
+import { eventFaces, feedOwners, ownerOf, type EventFaces } from '../../people/match.ts';
 import { PANEL_POLL_MS, PANEL_READ_TIMEOUT_MS } from '../../home/reader.ts';
 import { showsFor } from '../../people/filter.ts';
 import {
@@ -232,7 +232,6 @@ export type WeekModel = {
   unread: boolean;
   /** 'Dad': whose work the work mark stands for. */
   work: string;
-  workPerson: string | null;
   /** Every event this page holds, by id, for opening one. */
   events: Map<string, CalendarEvent>;
 };
@@ -301,8 +300,8 @@ export function buildWeek({ from, data, now, failed, person, people }: WeekInput
   const to = days[6]!;
   const held = data && data.from === from ? data : null;
   const zone = held?.tz ?? 'America/Chicago';
-  const workPerson = held ? workOf(held, 'work:') : null;
-  const facesOf = (event: CalendarEvent) => eventFaces(event.title, people, event.feed === 'work' ? workPerson : null);
+  // An event from a feed bound to a person wears that person's face when its title names no one (match.ts `ownerOf`).
+  const facesOf = (event: CalendarEvent) => eventFaces(event.title, people, held ? ownerOf(held, event.id) : null);
   const shows = (faces: EventFaces) => showsFor(person, faces);
   const keptOf = (day: string): WeekDayHead['kept'] => (!held ? 'kept' : day < held.kept.from ? 'before' : day > held.kept.to ? 'after' : 'kept');
 
@@ -441,7 +440,6 @@ export function buildWeek({ from, data, now, failed, person, people }: WeekInput
     cover,
     unread,
     work: (held?.work_label ?? '').trim() || 'Work',
-    workPerson,
     events: new Map([...(held?.events ?? [])].map((event) => [event.id, event])),
   };
 }
@@ -608,7 +606,7 @@ export function weekDayCard(day: string, model: WeekModel, data: WallCalendarWee
   ];
   const timed = data ? splitWeek(data.events, model.from, zone).parts
     .filter((part) => part.day === day)
-    .map((part) => ({ ...part, faces: eventFaces(part.event.title, people, part.event.feed === 'work' ? model.workPerson : null) }))
+    .map((part) => ({ ...part, faces: eventFaces(part.event.title, people, data ? ownerOf(data, part.event.id) : null) }))
     .filter((part) => showsFor(person, part.faces))
     .sort((a, b) => a.start - b.start || (a.event.title < b.event.title ? -1 : 1)) : [];
   const rows: DayRow[] = [
@@ -625,6 +623,7 @@ export function weekDayCard(day: string, model: WeekModel, data: WallCalendarWee
         id: event.id,
         time,
         title: event.title,
+        feed: event.feed,
         work: event.feed === 'work',
         done: false,
         next: false,
@@ -636,6 +635,7 @@ export function weekDayCard(day: string, model: WeekModel, data: WallCalendarWee
       id: part.id,
       time: clockWords(part.start),
       title: part.event.title,
+      feed: part.event.feed,
       work: part.event.feed === 'work',
       done: isToday && part.event.end !== null && Date.parse(part.event.end) <= now,
       next: false,
@@ -652,8 +652,8 @@ export function weekDayCard(day: string, model: WeekModel, data: WallCalendarWee
     whose,
   ].filter(Boolean).join(' · ');
   const none = rows.length ? null : model.unread ? 'Not sure what is on: the wall cannot vouch for the calendar right now.' : 'Nothing on the calendar this day.';
-  // A work row wears its person's face, as its block does (ISC-16).
-  return { day, title, today: isToday, sub, rows, none, workPerson: model.workPerson };
+  // An unnamed row wears the face of the person whose calendar it came from (ISC-16, generalized: match.ts `ownerOf`).
+  return { day, title, today: isToday, sub, rows, none, owners: feedOwners(data) };
 }
 
 /** The work mark on a block or a row: 'DAD'. */

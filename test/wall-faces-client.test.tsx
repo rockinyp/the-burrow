@@ -33,8 +33,8 @@ const GWEN = person('u-gwen', 'Gwen');
 const HAL = person('u-hal', 'Hal');
 const PEOPLE = [HAL, CORA, DELL, ETTA, FAYE, GWEN];
 const withFaces = (people: WallPerson[], node: ReactNode) => renderToStaticMarkup(createElement(WallFacesProvider, { people, children: node }));
-const faces = (title: string, opts: { past?: boolean; work?: string | null; people?: WallPerson[] } = {}) =>
-  withFaces(opts.people ?? PEOPLE, createElement(EventPeople, { title, past: opts.past ?? false, work: opts.work ?? null }));
+const faces = (title: string, opts: { past?: boolean; owner?: string | null; people?: WallPerson[] } = {}) =>
+  withFaces(opts.people ?? PEOPLE, createElement(EventPeople, { title, past: opts.past ?? false, owner: opts.owner ?? null }));
 
 describe('the lane is on', () => {
   test('its wall pieces say READY', () => {
@@ -78,9 +78,9 @@ describe('an event wears the faces its title names (ISC-12 to ISC-16)', () => {
     expect(faces("Corky's piano", { people: [] })).toContain('data-event-faces="family"');
   });
 
-  test('a work event wears its person\'s face first, and keeps no family mark (ISC-16)', () => {
-    expect(faces('Studio shoot', { work: 'u-hal' })).toContain('data-event-faces="u-hal"');
-    expect(faces('Edit with Cora', { work: 'u-hal' })).toContain('data-event-faces="u-hal u-cora"');
+  test('an unnamed event from an owner\'s calendar wears their face; a title that names someone wears only those faces (ISC-16)', () => {
+    expect(faces('Studio shoot', { owner: 'u-hal' })).toContain('data-event-faces="u-hal"');
+    expect(faces('Edit with Cora', { owner: 'u-hal' })).toContain('data-event-faces="u-cora"');
   });
 
   test('a chosen face is its ring with the face drawn in it by the person mark, never the letter', () => {
@@ -222,7 +222,7 @@ describe('the Today card with the faces place on', () => {
     expect(html.match(/<span class="wall-place" data-place="people"><span class="wall-faces"/g)).toHaveLength(3);
   });
 
-  test('a Dad\'s-work event on the home board wears the work person\'s face first (ISC-16)', () => {
+  test('a Dad\'s-work event on the home board wears its owner\'s face when it names no one (ISC-16)', () => {
     const work = {
       ...calendar,
       feeds: [...calendar.feeds, { id: 'work', label: 'Dad · work', person: { id: 'u-hal', name: 'Hal' }, state: 'connected', account_email: null, last_synced_at: `${DAY}T22:00:00Z`, last_error: null, stale: false }],
@@ -230,7 +230,7 @@ describe('the Today card with the faces place on', () => {
     } as unknown as CalendarDayView;
     const html = withFaces(PEOPLE, createElement(TodayCard, { calendar: work, now: AT, places: ['people'] }));
     expect([...html.matchAll(/data-event-faces="([^"]+)"/g)].map((m) => m[1])).toEqual(['u-hal']);
-    expect(source('client/src/wall/home/TodayCard.tsx')).toContain("<EventPeople title={row.title} past={row.kind === 'past'} work={workOf(calendar, row.id)} />");
+    expect(source('client/src/wall/home/TodayCard.tsx')).toContain("<EventPeople title={row.title} past={row.kind === 'past'} owner={ownerOf(calendar, row.id)} />");
   });
 });
 

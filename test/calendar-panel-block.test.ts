@@ -216,7 +216,7 @@ describe('the wall panel and the home screen gain a block, and nothing else move
    * first — a fixture that quietly failed to populate would otherwise prove the
    * leak is closed by proving there was nothing to leak.
    */
-  describe('the family surfaces carry no Google address and no user id', () => {
+  describe('the family surfaces carry no Google address, and the bound person stays a drawing handle', () => {
     type Feed = {
       id: string;
       label: string;
@@ -261,16 +261,17 @@ describe('the wall panel and the home screen gain a block, and nothing else move
       expect(feeds.map(({ id }) => id)).toEqual(['family', 'work']);
       const serialised = JSON.stringify(feeds);
       expect(serialised).not.toContain('@');
-      expect(serialised).not.toContain(alex);
       for (const feed of feeds) {
         expect(feed.account_email).toBeNull();
         expect(feed.last_error).toBeNull();
-        if (feed.person) expect(feed.person.id).toBe('');
       }
       // …and the name the family actually needs survives the scrub, in the
       // viewer's words: the bare wall reads Alex, Nora reads Daddy
-      // (Phase 48 run ISA ISC-29/ISC-30, through the one name seam).
-      expect(feeds.find(({ id }) => id === 'work')!.person).toEqual({ id: '', name });
+      // (Phase 48 run ISA ISC-29/ISC-30, through the one name seam). The
+      // person's id rides along (the fork's change): the wall draws an unnamed
+      // event from a bound feed with its owner's face, and the face rings are
+      // drawn by id — the same handle the panel's pensieve face URLs carry.
+      expect(feeds.find(({ id }) => id === 'work')!.person).toEqual({ id: alex, name });
     }
 
     test('/api/panel — the no-login wall panel', async () => {

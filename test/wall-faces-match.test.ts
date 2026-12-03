@@ -5,7 +5,7 @@
  * calendar title from the family's data.
  */
 import { describe, expect, test } from 'bun:test';
-import { eventFaces, NO_FACE_WORDS, peopleInTitle, workOf, type NamedPerson } from '../client/src/wall/people/match.ts';
+import { eventFaces, feedOwners, NO_FACE_WORDS, ownerOf, peopleInTitle, type NamedPerson } from '../client/src/wall/people/match.ts';
 import { NO_FACE_WORDS as SERVER_NO_FACE_WORDS } from '../server/modules/pensieve/faces.ts';
 
 const FAMILY: NamedPerson[] = [
@@ -105,20 +105,38 @@ describe('several people, in the title\'s order (ISC-13), or the whole family (I
   });
 });
 
-describe('Dad\'s work events wear Dad\'s face (ISC-16)', () => {
-  const calendar = { feeds: [{ id: 'family', person: null }, { id: 'work', person: { id: 'u-alex' } }] };
+describe('an event from a feed bound to a person wears their face when its title names no one (ISC-16, generalized)', () => {
+  const calendar = { feeds: [{ id: 'family', person: null }, { id: 'work', person: { id: 'u-alex' } }, { id: 'dana', person: { id: 'u-nora' } }] };
 
-  test('a work event is its person\'s, first, then anyone else its title names', () => {
-    expect(workOf(calendar, 'work:abc123')).toBe('u-alex');
-    expect(workOf(calendar, 'family:abc123')).toBeNull();
-    expect(eventFaces('Studio shoot', FAMILY, workOf(calendar, 'work:abc'))).toEqual({ kind: 'people', ids: ['u-alex'] });
-    expect(eventFaces('Call with Nora', FAMILY, 'u-alex')).toEqual({ kind: 'people', ids: ['u-alex', 'u-nora'] });
+  test('the owner is the person the event\'s feed is bound to, from any feed', () => {
+    expect(ownerOf(calendar, 'work:abc123')).toBe('u-alex');
+    expect(ownerOf(calendar, 'dana:abc123')).toBe('u-nora');
+    expect(ownerOf(calendar, 'family:abc123')).toBeNull();
+  });
+
+  test('a title that names someone wears only the people it names, never the feed owner too', () => {
+    expect(eventFaces('Studio shoot', FAMILY, ownerOf(calendar, 'work:abc'))).toEqual({ kind: 'people', ids: ['u-alex'] });
+    expect(eventFaces('Call with Nora', FAMILY, 'u-alex')).toEqual({ kind: 'people', ids: ['u-nora'] });
     expect(eventFaces('Alex: edit', FAMILY, 'u-alex')).toEqual({ kind: 'people', ids: ['u-alex'] });
   });
 
-  test('no work feed, or one bound to nobody, makes no one\'s work event', () => {
-    expect(workOf(null, 'work:x')).toBeNull();
-    expect(workOf({ feeds: [{ id: 'work', person: null }] }, 'work:x')).toBeNull();
-    expect(workOf({ feeds: [{ id: 'work', person: { id: '' } }] }, 'work:x')).toBeNull();
+  test('no feed, or one bound to nobody, makes no one\'s event: the family\'s mark', () => {
+    expect(ownerOf(null, 'work:x')).toBeNull();
+    expect(ownerOf({ feeds: [{ id: 'work', person: null }] }, 'work:x')).toBeNull();
+    expect(ownerOf({ feeds: [{ id: 'work', person: { id: '' } }] }, 'work:x')).toBeNull();
+    expect(eventFaces('Church', FAMILY, ownerOf({ feeds: [{ id: 'work', person: null }] }, 'work:x'))).toEqual({ kind: 'family' });
+  });
+
+  test('a title marked "(Family)" is the whole family\'s, even on someone\'s personal calendar', () => {
+    expect(eventFaces('Camping trip (Family)', FAMILY, 'u-alex')).toEqual({ kind: 'family' });
+    expect(eventFaces('Nora recital (family)', FAMILY, 'u-nora')).toEqual({ kind: 'family' });
+    expect(eventFaces('( FAMILY ) Shabbat', FAMILY, 'u-alex')).toEqual({ kind: 'family' });
+    // The marker named, no one else is: a family event that names no one stays the family's.
+    expect(eventFaces('Church (Family)', FAMILY, null)).toEqual({ kind: 'family' });
+  });
+
+  test('feedOwners lists every bound feed', () => {
+    expect(feedOwners(calendar)).toEqual({ work: 'u-alex', dana: 'u-nora' });
+    expect(feedOwners(null)).toEqual({});
   });
 });

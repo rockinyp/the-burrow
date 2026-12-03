@@ -511,7 +511,7 @@ describe('sheet: an event opened large, closed in one tap (ISC-29)', () => {
     // Everyone's day lists the work event, wearing its person's face (found in the pixels: it wore the family's).
     const all = weekDayCard('2026-11-25', model(events), week(events), NOW, null, PEOPLE);
     expect(all.rows.map((r) => r.title)).toEqual(['Team standup', 'Bake the pies', "Alma's choir"]);
-    expect(all.workPerson).toBe('u-papa');
+    expect(all.owners?.work).toBe('u-papa');
     const sheet = withFaces(createElement(WallDaySheet, { card: all, mark: 'PAPA', onClose: () => {} }));
     expect(sheet).toMatch(/Team standup<\/b><span class="wall-month-row-faces"><span class="wall-faces" data-event-faces="u-papa"/);
   });

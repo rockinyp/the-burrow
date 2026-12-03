@@ -3,7 +3,7 @@ import type { CalendarDayView } from '../../api.ts';
 import { todayCard, TODAY_BUDGET, TODAY_ROW_PX } from './today.ts';
 import { TODAY_BUDGET_WITH_DINNER, TODAY_ROW_PX_WITH_PEOPLE, WallPlacesShown, type WallPlaceId } from './places.ts';
 import { EventPeople } from '../people/EventPeople.tsx';
-import { workOf } from '../people/match.ts';
+import { ownerOf } from '../people/match.ts';
 
 const NEXT_SIZES = [46, 42, 38, 34] as const;
 const LATER_SIZES = [46, 42, 38, 34, 30, 28] as const;
@@ -81,7 +81,7 @@ export function TodayCard({ calendar, now, places: named }: {
           {card.rows.map((row) => (
             <div key={row.id} className={`wall-ev wall-ev-${row.kind}${row.kind === 'later' && row.time === 'Now' ? ' wall-ev-now' : ''}`} data-today-row={row.kind}>
               <time>{row.time}</time>
-              {people ? <span className="wall-place" data-place="people"><EventPeople title={row.title} past={row.kind === 'past'} work={workOf(calendar, row.id)} /></span> : null}
+              {people ? <span className="wall-place" data-place="people"><EventPeople title={row.title} past={row.kind === 'past'} owner={ownerOf(calendar, row.id)} /></span> : null}
               <b>
                 {row.flag ? <small>{row.flag}</small> : null}
                 {row.kind === 'past'

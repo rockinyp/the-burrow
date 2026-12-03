@@ -53,7 +53,7 @@ const tile = (html: string, day: string) => {
 describe('faces on the Month page (ISC-12 to ISC-16)', () => {
   test('faces: each line wears its event\'s faces, a work event its person\'s, a family event the family\'s mark', () => {
     const html = month(PEOPLE);
-    expect(model.workPerson).toBe('u-papa');
+    expect(model.owners.work).toBe('u-papa');
     expect(html).toMatch(/Alma&#x27;s piano<\/span><span class="wall-erings" data-rings="chip" data-event-faces="u-alma"/);
     expect(html).toMatch(/Sponsor call<\/span><span class="wall-erings" data-rings="chip" data-event-faces="u-papa"/);
     expect(html).toMatch(/Bake the pies<\/span><span class="wall-erings" data-rings="chip" data-event-faces="family"/);
@@ -79,7 +79,7 @@ describe('faces on the Month page (ISC-12 to ISC-16)', () => {
 
   test('faces: an opened day\'s rows wear their faces, a work row its person\'s', () => {
     const card = dayCard('2026-11-25', DATA, DATA.kept, NOW, false);
-    expect(card.workPerson).toBe('u-papa');
+    expect(card.owners?.work).toBe('u-papa');
     const html = withFaces(createElement(WallDaySheet, { card, mark: 'PAPA', onClose: () => {} }));
     expect(html.match(/class="wall-month-row[^"]* has-faces"/g)).toHaveLength(2);
     expect(html).toMatch(/Sponsor call<\/b><span class="wall-month-row-faces"><span class="wall-faces" data-event-faces="u-papa"/);
