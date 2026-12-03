@@ -30,8 +30,8 @@ import { taskRings, tasksPartLine } from '../home/tasks.ts';
 import { EventPeople } from '../people/EventPeople.tsx';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { useWallPeople } from '../people/faces.tsx';
-import { workOf } from '../people/match.ts';
-import { dinnerOn } from '../dinner/dinner.ts';
+import { ownerOf } from '../people/match.ts';
+import { dinnerCook, dinnerOn, NO_MEAL } from '../dinner/dinner.ts';
 import { comingCountdowns } from '../countdowns/countdowns.ts';
 import { currentWeather, forecastFor } from '../weather/sky.ts';
 import { readNote } from '../note/ink.ts';
@@ -227,7 +227,9 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   const lastHeard = heardAt(calendar);
 
   const held = (weatherHeld && lost !== null ? 1 : 0) + (calendarHeld ? 1 : 0);
-  const dish = dinnerOn(blocks?.grocery?.dinner, day);
+  const dinnerBlock = blocks?.grocery?.dinner;
+  const dish = dinnerOn(dinnerBlock, day);
+  const cook = dinnerCook(dinnerBlock, day);
   const countdown = comingCountdowns(blocks?.calendar?.countdowns, day)[0] ?? null;
   const strokes = readNote(blocks?.owlery?.note)?.strokes ?? [];
   const board = blocks?.tasks;
@@ -330,7 +332,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
                           <div key={row.id} className="wall-front-e" data-front-event={row.kind}>
                             <div className="wall-front-etop">
                               <time>{row.time}{row.kind === 'next' ? <span className="wall-front-soon">{row.flag === 'Happening now' ? 'now' : 'next'}</span> : null}</time>
-                              <EventPeople title={row.title} past={false} work={workOf(calendar, row.id)} />
+                              <EventPeople title={row.title} past={false} owner={ownerOf(calendar, row.id)} />
                             </div>
                             <Fitted className="wall-front-et" sizes={TITLE_SIZES} text={row.title} />
                           </div>
@@ -343,10 +345,17 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
             </div>
 
             <div className="wall-front-col" data-front-col="side">
-              {dish ? (
+              {dinnerBlock ? (
                 <div className="wall-front-item" data-front-item="dinner">
                   <div className="wall-front-kick"><KitPicture place="mark" name="dinner" on="card" size={34} kit={kit} />Tonight’s supper</div>
-                  <Fitted as="div" className="wall-front-h2" sizes={H2_SIZES} text={dish} />
+                  <div className="wall-front-supper">
+                    {cook?.length ? (
+                      <span className="wall-front-cooks" aria-label={`Cooked by ${cook.map((person) => person.name).join(', ')}`}>
+                        {cook.map((person) => <span key={person.id} className="wall-front-cook"><PersonMark shape="avatar" id={person.id} glyph={person.glyph} /></span>)}
+                      </span>
+                    ) : null}
+                    <Fitted as="div" className="wall-front-h2" sizes={H2_SIZES} text={dish ?? NO_MEAL} />
+                  </div>
                 </div>
               ) : null}
               {countdown ? (
@@ -361,7 +370,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
                   <div className="wall-front-notice" role="img" aria-label="The family’s note"><i className="wall-front-pin" /><NoteSheet strokes={strokes} className="wall-front-ink" /></div>
                 </div>
               ) : null}
-              {!dish && !countdown && !strokes.length ? (
+              {!dinnerBlock && !countdown && !strokes.length ? (
                 <div className="wall-front-item" data-front-item="quiet">
                   <div className="wall-front-kick">At home</div>
                   <div className="wall-front-sub">No supper, countdown or note on the board yet</div>

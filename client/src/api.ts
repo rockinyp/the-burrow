@@ -1722,10 +1722,12 @@ export type GroceryPanelItem = {
 };
 /** One day's dinner, one line (run ISA wall-kit F10, ISC-91 to ISC-93). */
 export type GroceryDinner = { day: string; dish: string };
+/** One day's dinner on the wall: its line or none, and the day's cooks from the chore rotation. */
+export type PanelDinner = { day: string; dish: string | null; cook?: { id: string; name: string; glyph: string }[] };
 export type GroceryPanelBlock = {
   needs: number;
-  /** Lane D10's: the dinners set for today and the next 7 days, by day; a day with none is absent. */
-  dinner?: GroceryDinner[];
+  /** Lane D10's: today and the next seven days, every day with its line or none. */
+  dinner?: PanelDinner[];
 };
 export type GroceryPanelState = {
   needs: number;

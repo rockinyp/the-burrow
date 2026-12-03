@@ -39,12 +39,17 @@ import { houseTimeZone } from '../calendar/time.ts';
 
 /** The days a dinner may be set for: today and the next seven (ISC-91). */
 export const DINNER_DAYS_AHEAD = 7;
-/** The longest line, in characters; the wall's place fits it at its smallest type with an ellipsis past that. */
-export const DISH_MAX = 60;
+/**
+ * The longest line, in characters. 60 held one short dish; AnyList's meal plan
+ * (the sync lane, anylist.ts) can hand over a joined day — a meal beside a
+ * dessert — and its longest placed title is 87 letters, so the line is 120 now:
+ * the wall's fit steps to two lines and ends in an ellipsis only past that.
+ */
+export const DISH_MAX = 120;
 /** How many dishes the phone offers as "had before". */
 export const RECENT_DISHES = 8;
 
-export type DinnerVia = 'phone' | 'voice';
+export type DinnerVia = 'phone' | 'voice' | 'anylist';
 export type GroceryDinner = { day: string; dish: string };
 
 // ---------------------------------------------------------------- the house day
@@ -144,6 +149,7 @@ export function saidBack(day: string, today: string, dish: string): string {
 // ---------------------------------------------------------------- the store
 
 type DinnerRow = { day: string; dish: string; via: DinnerVia; set_by: string; set_at: string };
+export type { DinnerRow };
 
 /** The dinners set for today and the next seven days, by day; a day with none is absent. */
 export function dinnersAhead(db: DB, today: string): GroceryDinner[] {
@@ -165,10 +171,62 @@ export function dinnersAhead(db: DB, today: string): GroceryDinner[] {
   return rows;
 }
 
-/** The wall's `dinner` field: the window's dinners, or nothing at all when none is set. */
-export function panelDinner(ctx: ViewCtx): GroceryDinner[] | undefined {
-  const dinners = dinnersAhead(ctx.db, houseDayOf(ctx.today));
-  return dinners.length ? dinners : undefined;
+// ---------------------------------------------------------------- the cook of the day
+
+/** Who cooks a day's dinner, as the wall draws them: their id, name and glyph. */
+export type DinnerCook = { id: string; name: string; glyph: string };
+
+/**
+ * The day's cooks from the chore rotation: every unarchived weekly task whose
+ * name says dinner (or supper) and whose rule lands on this weekday — the
+ * seeded rota, read where it lives rather than copied. A task the parser does
+ * not recognize is skipped, never guessed at.
+ */
+export function dinnerCooks(db: DB, day: string): DinnerCook[] {
+  const weekday = weekdayOf(day);
+  const rows = db.query<{ rule: string; who: string }, []>(
+    "SELECT rule, who FROM tasks_tasks WHERE archived_at IS NULL AND (name LIKE '%dinner%' OR name LIKE '%supper%')",
+  ).all();
+  const ids: string[] = [];
+  for (const row of rows) {
+    let rule: unknown; let who: unknown;
+    try {
+      rule = JSON.parse(row.rule);
+      who = JSON.parse(row.who);
+    } catch {
+      continue; // a row the rota does not recognize is skipped, never guessed at
+    }
+    if (!rule || typeof rule !== 'object' || !who || !Array.isArray(who)) continue;
+    const weekly = rule as { freq?: unknown; interval?: unknown; weekdays?: unknown };
+    if (weekly.freq !== 'weekly' || weekly.interval !== 1 || !Array.isArray(weekly.weekdays)) continue;
+    if (!weekly.weekdays.includes(weekday)) continue;
+    for (const id of who) if (typeof id === 'string' && !ids.includes(id)) ids.push(id);
+  }
+  if (ids.length === 0) return [];
+  const marks = db.query<DinnerCook, string[]>(
+    `SELECT id, name, glyph FROM users WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY sort, name`,
+  ).all(...ids);
+  return marks;
+}
+
+/**
+ * The wall's `dinner` field: the whole window, every day with its line or none,
+ * each with the day's cooks from the rotation. A day with no meal reads as the
+ * wall's own words ("No dinner planned for tonight."), so the lane is always on
+ * once the panel carries it; the cooks ride every day, dish or none.
+ */
+export type PanelDinnerEntry = { day: string; dish: string | null; cook?: DinnerCook[] };
+
+/** The window's dinners for the wall: today and the next seven days, each with its line or none. */
+export function panelDinner(ctx: ViewCtx): PanelDinnerEntry[] {
+  const today = houseDayOf(ctx.today);
+  const set = new Map(dinnersAhead(ctx.db, today).map((row) => [row.day, row.dish]));
+  return dinnerWindow(today).map((day) => {
+    const entry: PanelDinnerEntry = { day, dish: set.get(day) ?? null };
+    const cook = dinnerCooks(ctx.db, day);
+    if (cook.length) entry.cook = cook;
+    return entry;
+  });
 }
 
 /**
@@ -185,6 +243,9 @@ function writeDinner(db: DB, row: DinnerRow, record: () => void): void {
     record();
   }).immediate();
 }
+
+/** The sync lane's write (anylist.ts): the same write the routes use, exported for the server's own meal-plan mirror. */
+export const writeDinnerLane = writeDinner;
 
 /** Who set it: the signed-in parent, or the person an agent's token is bound to. */
 function setter(ctx: Ctx): string {
@@ -308,7 +369,7 @@ export function exportDinners(db: DB): ExportFile[] {
   const inline = (value: string) => value.replace(/\s+/g, ' ').trim();
   const body = rows.map((row) =>
     `## ${row.day}\n\n${inline(row.dish)}\n\n` +
-    `- Set by: ${inline(row.set_by)}, ${row.via === 'voice' ? 'said to Pat' : 'typed on a phone'}\n` +
+    `- Set by: ${inline(row.set_by)}, ${row.via === 'voice' ? 'said to Pat' : row.via === 'anylist' ? 'synced from AnyList' : 'typed on a phone'}\n` +
     `- Set: ${row.set_at}\n\n` +
     `<!-- grocery-dinner:${encodeMarker(row)} -->`,
   ).join('\n\n');
@@ -322,7 +383,7 @@ export function readDinners(content: string, people: RestorePeople): DinnerRow[]
   return rows.map((row, index) => {
     const malformed = `grocery dinner marker ${index} is malformed`;
     if (!exactKeys(row, DINNER_KEYS) || !validDay(row.day) || typeof row.dish !== 'string'
-      || (row.via !== 'phone' && row.via !== 'voice') || !validIso(row.set_at)) {
+      || (row.via !== 'phone' && row.via !== 'voice' && row.via !== 'anylist') || !validIso(row.set_at)) {
       throw new Error(malformed);
     }
     let dish: string;

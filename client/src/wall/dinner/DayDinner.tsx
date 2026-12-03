@@ -10,7 +10,7 @@
  * holds no such picture the box stays empty, never a glyph. A lane that lays
  * the dish out its own way (the front page's headline) reads it with `dinnerOn`.
  */
-import type { GroceryDinner } from '../../api.ts';
+import type { PanelDinner } from '../../api.ts';
 import { KitPicture } from '../kit/KitPicture.tsx';
 import type { KitLists } from '../kit/kit.ts';
 import { dinnerOn } from './dinner.ts';
@@ -19,7 +19,7 @@ import './wall-dinner.css';
 export const READY: boolean = true;
 
 /** `kit` is the kit's lists, a test's own in a test. */
-export type DayDinnerProps = { dinner: GroceryDinner[] | undefined; day: string; on: 'card' | 'ground'; kit?: KitLists };
+export type DayDinnerProps = { dinner: PanelDinner[] | undefined; day: string; on: 'card' | 'ground'; kit?: KitLists };
 
 export function DayDinner({ dinner, day, on, kit }: DayDinnerProps) {
   const dish = dinnerOn(dinner, day);

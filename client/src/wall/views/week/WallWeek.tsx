@@ -11,7 +11,7 @@
  * the hours shown fit the page, and anything outside them is named on its day.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { CalendarEvent, GroceryDinner, MapWeather, WallPerson } from '../../../api.ts';
+import type { CalendarEvent, MapWeather, PanelDinner, WallPerson } from '../../../api.ts';
 import { dinnerOn } from '../../dinner/dinner.ts';
 import { forecastFor } from '../../weather/sky.ts';
 import type { WallPanel } from '../../contract.ts';
@@ -19,7 +19,7 @@ import { DayDinner } from '../../dinner/DayDinner.tsx';
 import { EventRings } from '../../people/EventRings.tsx';
 import { FamilyRing } from '../../people/FaceRing.tsx';
 import { useWallPeople } from '../../people/faces.tsx';
-import { eventFaces, type EventFaces } from '../../people/match.ts';
+import { eventFaces, ownerOf, type EventFaces } from '../../people/match.ts';
 import { PeopleRow } from '../../people/PeopleRow.tsx';
 import { PersonMark } from '../../people/PersonMark.tsx';
 import { DayForecast } from '../../weather/DayForecast.tsx';
@@ -461,7 +461,7 @@ export function WallWeek({ panel, now, visible }: WallWeekProps) {
           <div>
             <h2>{model.cover.title}</h2>
             <p>{model.cover.since ? <>The wall last read it at <b>{model.cover.since}</b> and keeps trying. </> : null}<b>{model.cover.body.split('. ')[0]}.</b>{model.cover.body.includes('. ') ? ` ${model.cover.body.split('. ').slice(1).join('. ')}` : ''}</p>
-            {(weather?.forecast?.length || dinner?.length) ? <div className="wall-week-still">Dinner and the weather are Schmoyer HQ&rsquo;s own, so they still show above.</div> : null}
+            {(weather?.forecast?.length || dinner?.some((entry) => entry.dish)) ? <div className="wall-week-still">Dinner and the weather are Schmoyer HQ&rsquo;s own, so they still show above.</div> : null}
           </div>
         </div>
       ) : null}
@@ -527,7 +527,7 @@ export function WeekEventSheet({ model, data, id, day, now, people, weather, din
   now: number;
   people: readonly WallPerson[];
   weather: MapWeather | undefined;
-  dinner: GroceryDinner[] | undefined;
+  dinner: PanelDinner[] | undefined;
   onClose: () => void;
 }) {
   const event = model.events.get(id);
@@ -536,7 +536,7 @@ export function WeekEventSheet({ model, data, id, day, now, people, weather, din
   const facts = eventFacts(event, activeDay, wallToday(now), data.tz, data.work_label);
   const bar = model.bars.find((one) => one.id === id);
   const part = model.timed.flat().find((one) => one.id === id) ?? null;
-  const faces: EventFaces = bar?.faces ?? part?.faces ?? eventFaces(event.title, people, event.feed === 'work' ? model.workPerson : null);
+  const faces: EventFaces = bar?.faces ?? part?.faces ?? eventFaces(event.title, people, data ? ownerOf(data, event.id) : null);
   const forecast = <DayForecast weather={weather} day={activeDay} now={new Date(now)} on="card" size="line" />;
   const supper = <DayDinner dinner={dinner} day={activeDay} on="card" />;
   return (

@@ -27,6 +27,9 @@
   flex: none; font-size: 21px; line-height: 1; font-weight: 700;
   letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink);
 }
+/* The day's cooks, as their faces: one 44 px avatar ring apiece, beside the dish. */
+.wall-dinner-cooks { flex: none; display: flex; align-items: center; gap: 4px; }
+.wall-dinner-cook { width: 44px; height: 44px; }
 /* 32 px, stepped down to 24 px by DinnerLine when the dish is long. */
 .wall-dinner-dish {
   flex: 1 1 auto; min-width: 0; font-size: 32px; line-height: 1.25; font-weight: 600;
@@ -38,6 +41,8 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   white-space: normal; line-height: 1.08; overflow: hidden; text-wrap: balance; overflow-wrap: anywhere;
 }
+/* The day's own words when nothing is planned: a shade quieter than a dish. */
+.wall-dinner-dish[data-none] { font-weight: 500; font-style: italic; opacity: .9; }
 
 /* ---------- any day: the Week page and the front page ---------- */
 .wall-day-dinner {

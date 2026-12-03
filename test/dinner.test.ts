@@ -18,7 +18,7 @@ import { PAT_HOUSE_SCOPES } from '../server/lib/pat.ts';
 import { allMigrations } from '../server/modules/index.ts';
 import { grocery } from '../server/modules/grocery/index.ts';
 import {
-  addDays, DISH_MAX, dishText, houseDayOf, saidBack, setDinnerClock, spokenDay,
+  addDays, dinnerWindow, DISH_MAX, dishText, houseDayOf, saidBack, setDinnerClock, spokenDay,
 } from '../server/modules/grocery/dinner.ts';
 import { DinnerSection, rolloverDinnerPage, setDinnerSectionClock } from '../client/src/screens/wall-settings/DinnerSection.tsx';
 import type { DinnerPage } from '../client/src/screens/wall-settings/dinner-days.ts';
@@ -27,7 +27,7 @@ import { seedContent, seedUsers, userId } from '../server/seed.ts';
 import { installTinyDom } from './fixtures/tiny-dom.ts';
 
 type App = ReturnType<typeof createApp>;
-type State = { today: string; days: { day: string; dish: string | null; via: 'phone' | 'voice' | null }[]; recent: string[] };
+type State = { today: string; days: { day: string; dish: string | null; via: 'phone' | 'voice' | 'anylist' | null }[]; recent: string[] };
 
 /** 6 PM in the house on a made-up Sunday. */
 const NOW = new Date('2026-11-22T18:00:00-06:00');
@@ -205,28 +205,36 @@ describe('ISC-93 no carry over: a day with none says nothing; yesterday is never
     "INSERT INTO grocery_dinners (day, dish, via, set_by, set_at) VALUES (?, ?, 'phone', ?, '2026-11-20T12:00:00.000Z')",
   ).run(day, dish, userId('Sam'));
 
-  test('no carry over: the wall block has no dinner field while no day in the window has one', () => {
+  test('no carry over: the wall block carries the whole window, a day with no meal as a null line', () => {
+    const blank = dinnerWindow(TODAY).map((day) => ({ day, dish: null }));
     const db = openDb(':memory:', allMigrations());
     seedUsers(db);
-    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0 });
+    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0, dinner: blank });
     insert(db, addDays(TODAY, -1), 'Yesterday soup');
-    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0 });
+    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0, dinner: blank });
     insert(db, addDays(TODAY, 8), 'Far off');
-    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0 });
+    expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({ needs: 0, dinner: blank });
   });
 
-  test("no carry over: the window starts at the panel's own house day; a day with none is absent", async () => {
+  test("no carry over: the window starts at the panel's own house day; a day with none stays null", async () => {
     const db = openDb(':memory:', allMigrations());
     seedUsers(db);
     insert(db, addDays(TODAY, -1), 'Yesterday soup');
     insert(db, TODAY, 'Tonight tacos');
     insert(db, addDays(TODAY, 2), 'Tuesday chili');
+    const line = (day: string, dish: string | null) => ({ day, dish });
     expect(grocery.panel!({ db, userId: '', today: NOW })).toEqual({
-      needs: 0, dinner: [{ day: TODAY, dish: 'Tonight tacos' }, { day: addDays(TODAY, 2), dish: 'Tuesday chili' }],
+      needs: 0,
+      dinner: dinnerWindow(TODAY).map((day) =>
+        line(day, day === TODAY ? 'Tonight tacos' : day === addDays(TODAY, 2) ? 'Tuesday chili' : null),
+      ),
     });
     // One minute past midnight in the house: last night's line is gone from the wall's block.
     const next = new Date('2026-11-23T00:01:00-06:00');
-    expect(grocery.panel!({ db, userId: '', today: next })).toEqual({ needs: 0, dinner: [{ day: addDays(TODAY, 2), dish: 'Tuesday chili' }] });
+    expect(grocery.panel!({ db, userId: '', today: next })).toEqual({
+      needs: 0,
+      dinner: dinnerWindow('2026-11-23').map((day) => line(day, day === addDays(TODAY, 2) ? 'Tuesday chili' : null)),
+    });
     // The phone's window turns over with it, and the past line becomes one "had before".
     const app = freshApp();
     setDinnerClock(() => next);
@@ -237,7 +245,7 @@ describe('ISC-93 no carry over: a day with none says nothing; yesterday is never
     expect((body as State).recent).toEqual(['Tonight tacos']);
   });
 
-  test('no carry over: the wall panel carries only the day and the dish, no person', async () => {
+  test('no carry over: the wall panel carries only the day, the dish and the day’s cooks, never the setter', async () => {
     const app = freshApp();
     const { token } = patToken(app);
     await send(app, `${M}/dinner/voice`, { method: 'POST', bearer: token, body: { dish: 'Tacos' } });
@@ -246,7 +254,10 @@ describe('ISC-93 no carry over: a day with none says nothing; yesterday is never
     const realToday = houseDayOf(new Date());
     app.db.query('UPDATE grocery_dinners SET day = ?').run(realToday);
     const panel = await send(app, '/api/panel');
-    expect(panel.body.blocks.grocery).toEqual({ needs: 0, dinner: [{ day: realToday, dish: 'Tacos' }] });
+    expect(panel.body.blocks.grocery).toEqual({
+      needs: 0,
+      dinner: dinnerWindow(realToday).map((day) => ({ day, dish: day === realToday ? 'Tacos' : null })),
+    });
     expect(JSON.stringify(panel.body.blocks.grocery)).not.toMatch(/Pat|set_by|via|fixture/i);
   });
 });

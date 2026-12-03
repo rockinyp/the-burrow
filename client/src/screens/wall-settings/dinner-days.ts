@@ -4,7 +4,7 @@
  * draws from. Lane D10's file.
  */
 
-export type DinnerVia = 'phone' | 'voice';
+export type DinnerVia = 'phone' | 'voice' | 'anylist';
 export type DinnerDayRow = { day: string; dish: string | null; via: DinnerVia | null };
 /** Today and the next seven days, each with its line or none, and the dishes had before. */
 export type DinnerPage = { today: string; days: DinnerDayRow[]; recent: string[] };
@@ -13,7 +13,7 @@ export const DINNER_PATH = '/api/m/grocery/dinner';
 /** The parents' hub the Back button returns to: sections.ts's WALL_SETTINGS_PATH, written here because sections.ts imports this page. */
 export const DINNER_HUB = '/wall-settings';
 /** The longest line the server takes (server/modules/grocery/dinner.ts, DISH_MAX). */
-export const DISH_LETTERS = 60;
+export const DISH_LETTERS = 120;
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;

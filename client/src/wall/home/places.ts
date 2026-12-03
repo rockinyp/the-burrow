@@ -26,9 +26,8 @@ import { READY as PEOPLE } from '../people/EventPeople.tsx';
 import { facesChosen } from '../people/faces.tsx';
 import { TODAY_BUDGET, TODAY_ROW_PX, type TodayRowKind } from './today.ts';
 import { createContext } from 'react';
-import type { CalendarCountdown, GroceryDinner, MapWeather, WallPerson } from '../../api.ts';
+import type { CalendarCountdown, MapWeather, PanelDinner, WallPerson } from '../../api.ts';
 import { comingCountdowns } from '../countdowns/countdowns.ts';
-import { dinnerOn } from '../dinner/dinner.ts';
 import { currentWeather } from '../weather/sky.ts';
 
 export const WALL_PLACE_IDS = ['weather', 'timer', 'note', 'dinner', 'countdown', 'koin', 'people'] as const;
@@ -45,26 +44,27 @@ export function wallPlacesOn(ready: Readonly<Record<WallPlaceId, boolean>> = WAL
 }
 
 /**
- * The places the board draws on this house day: those that are on, less the
- * dinner on a day that has none. A day with no dinner says nothing about
- * dinner (run ISA ISC-93; the lead's call of 2026-11-22 14:01), so its place,
- * its rule and the room the Today card gives it are all left out, and the card
- * keeps the rows it keeps with the lane off. The same holds for the header's
- * weather: while the wall has no reading to say (dormant, unavailable, or over
- * a day old on `now`; ISC-32) its place is left out, so the timers keep the
- * header row and the date stays where it is. With no `now` given, the weather
- * place is left out. The faces on Today's rows wait until a parent has chosen
- * a face for someone: with none chosen (or no people on the panel) the people
- * place is left out, so the card keeps exactly the live card's rows (the lead's
- * Today-card rule, 2026-11-22). The countdown takes the Tasks card's foot only
- * on a day with a countdown still to come; with none (none in reach, or the
- * calendar block withheld) the foot keeps its "Tap your name" line, as the live
- * card does. The shell names these in the stage's `data-places`; the
- * board draws these and hands them to its cards.
+ * The places the board draws on this house day: those that are on, with the
+ * dinner place on whenever the panel carries the dinner lane — a day with no
+ * meal says so in the wall's own words (NO_MEAL, per Tim 2026-12-02), so its
+ * place, its rule and the room the Today card gives it are all kept, whatever
+ * is planned. An older server that carries no dinner field leaves the place
+ * out, and the card keeps the rows it keeps with the lane off. The same holds
+ * for the header's weather: while the wall has no reading to say (dormant,
+ * unavailable, or over a day old on `now`; ISC-32) its place is left out, so
+ * the timers keep the header row and the date stays where it is. With no `now`
+ * given, the weather place is left out. The faces on Today's rows wait until a
+ * parent has chosen a face for someone: with none chosen (or no people on the
+ * panel) the people place is left out, so the card keeps exactly the live
+ * card's rows (the lead's Today-card rule, 2026-11-22). The countdown takes
+ * the Tasks card's foot only on a day with a countdown still to come; with
+ * none (none in reach, or the calendar block withheld) the foot keeps its
+ * "Tap your name" line, as the live card does. The shell names these in the
+ * stage's `data-places`; the board draws these and hands them to its cards.
  */
 export function wallPlacesToday(
   on: readonly WallPlaceId[],
-  dinner: readonly GroceryDinner[] | null | undefined,
+  dinner: readonly PanelDinner[] | null | undefined,
   day: string,
   weather?: MapWeather,
   now?: Date,
@@ -72,7 +72,7 @@ export function wallPlacesToday(
   countdowns?: readonly CalendarCountdown[] | null,
 ): WallPlaceId[] {
   return on.filter((id) => {
-    if (id === 'dinner') return dinnerOn(dinner, day) !== null;
+    if (id === 'dinner') return Array.isArray(dinner);
     if (id === 'countdown') return comingCountdowns(countdowns, day).length > 0;
     if (id === 'weather') return now !== undefined && currentWeather(weather, now) !== null;
     if (id === 'people') return facesChosen(people);

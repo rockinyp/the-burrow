@@ -20,6 +20,7 @@ import type {
   ViewCtx,
 } from '../../module.ts';
 import { DINNER_FILE, dinnerRoutes, exportDinners, insertDinners, panelDinner, readDinners } from './dinner.ts';
+import { startDinnerSync } from './anylist.ts';
 
 const PANEL_ACTOR = {
   kind: 'agent',
@@ -179,9 +180,9 @@ const DEMO_GROCERY_ITEMS: GroceryPanelItem[] = [
 
 function panel(ctx: ViewCtx) {
   const needs = panelItems(ctx.db).length;
-  // Tonight's and the next seven days' dinners (dinner.ts), only when one is set.
-  const dinner = panelDinner(ctx);
-  return dinner ? { needs, dinner } : { needs };
+  // Tonight's and the next seven days' dinners (dinner.ts): every day with its
+  // line or none, so a day with no meal reads as the wall's own words.
+  return { needs, dinner: panelDinner(ctx) };
 }
 
 function panelItems(db: DB): GroceryPanelItem[] {
@@ -420,6 +421,10 @@ export const grocery: BurrowModule = {
       name: 'grocery/003_dinner.sql',
       sql: readFileSync(join(import.meta.dir, '003_dinner.sql'), 'utf8'),
     },
+    {
+      name: 'grocery/004_dinner_widen.sql',
+      sql: readFileSync(join(import.meta.dir, '004_dinner_widen.sql'), 'utf8'),
+    },
   ],
   routes: [
     {
@@ -467,6 +472,7 @@ export const grocery: BurrowModule = {
   widget,
   panel,
   panelApi,
+  start: (db: DB) => startDinnerSync(db),
   exportContent: exportGrocery,
   restore: restoreGrocery,
 };

@@ -5,6 +5,7 @@ import { openDb } from '../server/db.ts';
 import { collectExport } from '../server/export.ts';
 import { allMigrations, MODULES, navigation } from '../server/modules/index.ts';
 import { grocery, norm } from '../server/modules/grocery/index.ts';
+import { dinnerWindow, houseDayOf } from '../server/modules/grocery/dinner.ts';
 import { seedUsers, userId } from '../server/seed.ts';
 
 const EXPECTED_TABLES = [
@@ -78,6 +79,7 @@ describe('grocery module skeleton', () => {
       'grocery/001_schema.sql',
       'grocery/002_flatten.sql',
       'grocery/003_dinner.sql',
+      'grocery/004_dinner_widen.sql',
     ]);
     expect(
       grocery.routes.map(({ method, path, scope, admin }) => ({
@@ -148,8 +150,11 @@ describe('grocery module skeleton', () => {
     expect(grocery.widget({ db, userId: alex, today: new Date() })).toEqual({
       needs: 0,
     });
-    expect(grocery.panel!({ db, userId: alex, today: new Date() })).toEqual({
+    // The panel always carries the dinner window now: every day with its line or none.
+    const now = new Date();
+    expect(grocery.panel!({ db, userId: alex, today: now })).toEqual({
       needs: 0,
+      dinner: dinnerWindow(houseDayOf(now)).map((day) => ({ day, dish: null })),
     });
     const panelState = await grocery.panelApi!({
       db,

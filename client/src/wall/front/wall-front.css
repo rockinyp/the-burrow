@@ -137,6 +137,11 @@
 .wall-front-kick { font-size: 21px; letter-spacing: .28em; text-transform: uppercase; font-weight: 700; color: var(--bg); white-space: nowrap; display: flex; align-items: center; gap: 10px; line-height: 1.3; }
 .wall-front-kick img { width: 34px; height: 34px; }
 .wall-front-h2 { font-size: 37px; font-weight: 700; line-height: 1.22; margin-top: 4px; letter-spacing: -.005em; white-space: nowrap; overflow: clip visible; }
+/* Tonight's supper: the day's cooks' faces beside the fitted dish line. */
+.wall-front-supper { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wall-front-supper .wall-front-h2 { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.wall-front-cooks { flex: none; display: flex; align-items: center; gap: 4px; }
+.wall-front-cook { width: 44px; height: 44px; }
 .wall-front-sub { font-size: 23px; font-style: italic; color: var(--news-ink-2); margin-top: 6px; line-height: 1.25; }
 .wall-front-item + .wall-front-item { margin-top: 16px; padding-top: 14px; border-top: 1.5px solid var(--news-rule); }
 /* a fitted line too long for one line at its smallest step takes two (the approved mockups' fitTitle) */

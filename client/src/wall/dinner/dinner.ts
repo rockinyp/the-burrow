@@ -3,19 +3,30 @@
  * the pure rules lane D10's components draw from, and lanes C (the Week page)
  * and F (the front page) may import.
  *
- * The grocery block's `dinner` lists today's and the next seven days' lines,
- * by day; a day with none is absent, and the field itself is absent while no
- * day has one. The wall's one day rule (`todaysPanel`) has already withheld the
- * field from a panel held from another house day, so a line is looked up by
- * the day it is for and never carried from one day to the next.
+ * The grocery block's `dinner` carries today and the next seven days, every
+ * day with its line or none and the day's cooks from the chore rotation; the
+ * wall's one day rule (`todaysPanel`) has already withheld the field from a
+ * panel held from another house day, so a line is looked up by the day it is
+ * for and never carried from one day to the next. A day with no meal reads
+ * NO_MEAL — the wall's own words, never silence.
  */
-import type { GroceryDinner } from '../../api.ts';
+import type { PanelDinner } from '../../api.ts';
 
-/** The day's dinner line, or null when that day has none: a day with no dinner says nothing about dinner. */
-export function dinnerOn(dinner: readonly GroceryDinner[] | null | undefined, day: string): string | null {
+/** A day with no dinner planned: Tim's own words (2026-12-02). A day with several entries lists both — a meal beside a dessert. */
+export const NO_MEAL = 'No dinner planned for tonight.';
+
+/** The day's dinner line, or null when that day has none: a day with no dinner says NO_MEAL on the tonight cards. */
+export function dinnerOn(dinner: readonly PanelDinner[] | null | undefined, day: string): string | null {
   if (!Array.isArray(dinner)) return null;
   const line = dinner.find((entry) => entry && entry.day === day)?.dish;
   return typeof line === 'string' && line.trim() ? line.trim() : null;
+}
+
+/** The day's cooks from the chore rotation, as the panel names them, or none. */
+export function dinnerCook(dinner: readonly PanelDinner[] | null | undefined, day: string): PanelDinner['cook'] {
+  if (!Array.isArray(dinner)) return undefined;
+  const cook = dinner.find((entry) => entry && entry.day === day)?.cook;
+  return cook && cook.length ? cook : undefined;
 }
 
 /**
