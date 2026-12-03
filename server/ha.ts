@@ -206,12 +206,13 @@ export const HA_WEATHER_CONDITIONS = [
 export type HAWeatherCondition = (typeof HA_WEATHER_CONDITIONS)[number];
 export const isWeatherCondition = (value: unknown): value is HAWeatherCondition =>
   typeof value === 'string' && (HA_WEATHER_CONDITIONS as readonly string[]).includes(value);
-/** One day of a daily forecast, as checked: `temperature` is the high and `templow` the low, in the entity's unit. */
-export type HAForecastDay = { datetime: string; condition: HAWeatherCondition | null; temperature: number | null; templow: number | null };
+/** One forecast period, daily or twice-daily: temperatures are in the entity's unit. */
+export type HAForecastDay = { datetime: string; condition: HAWeatherCondition | null; temperature: number | null; templow: number | null; isDaytime?: boolean };
 /** The most days one answer may carry; a daily forecast is a week or ten days. */
 export const HA_FORECAST_MAX_DAYS = 16;
 
 const finiteOrNull = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 200 ? value : null;
+const boolOrNull = (value: unknown): boolean | null => typeof value === 'boolean' ? value : null;
 
 /**
  * `{ changed_states, service_response: { <entity>: { forecast: [...] } } }`
@@ -229,13 +230,14 @@ export function forecastDays(entityId: string, answer: unknown): HAForecastDay[]
   const days: HAForecastDay[] = [];
   for (const item of list.slice(0, HA_FORECAST_MAX_DAYS)) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-    const { datetime, condition, temperature, templow } = item as Record<string, unknown>;
+    const { datetime, condition, temperature, templow, is_daytime } = item as Record<string, unknown>;
     if (typeof datetime !== 'string' || datetime.length > 40 || !Number.isFinite(Date.parse(datetime))) continue;
     days.push({
       datetime: new Date(datetime).toISOString(),
       condition: isWeatherCondition(condition) ? condition : null,
       temperature: finiteOrNull(temperature),
       templow: finiteOrNull(templow),
+      ...(boolOrNull(is_daytime) === null ? {} : { isDaytime: boolOrNull(is_daytime)! }),
     });
   }
   return days;
@@ -645,21 +647,28 @@ export class HomeAssistantClient {
    * wall-kit ISC-105, named to Alex 2026-11-22 as
    * `weather.get_forecasts`). A door of its own, as `sonosQueue` is, and never
    * an entry in ALLOWED_SERVICES: only a `weather.<slug>` entity, only the
-   * `daily` forecast, a body of exactly those two keys, and `return_response`,
-   * which Home Assistant requires for a call that only returns data (without it
-   * the call is a 400). Its answer is checked before anyone reads it
-   * (`forecastDays`). A read: nothing in the house changes.
+   * daily forecast, falling back to twice-daily only when Home Assistant says
+   * daily is unsupported (NWS offers hourly and twice-daily only). A read:
+   * nothing in the house changes.
    */
   async weatherForecasts(entityId: string, signal?: AbortSignal): Promise<HAForecastDay[]> {
     if (!HA_WEATHER_ENTITY.test(entityId)) throw new Error('Invalid weather entity');
-    const response = await this.request('/api/services/weather/get_forecasts?return_response', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entity_id: entityId, type: 'daily' }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5_000)]) : AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) throw new Error('Weather forecast unavailable');
-    const days = forecastDays(entityId, JSON.parse(new TextDecoder().decode(await boundedHABytes(response, 262_144))));
-    if (!days) throw new Error('Weather forecast was malformed');
-    return days;
+    const read = async (type: 'daily' | 'twice_daily'): Promise<{ status: number; days?: HAForecastDay[] }> => {
+      const response = await this.request('/api/services/weather/get_forecasts?return_response', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entity_id: entityId, type }),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5_000)]) : AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) return { status: response.status };
+      const days = forecastDays(entityId, JSON.parse(new TextDecoder().decode(await boundedHABytes(response, 262_144))));
+      if (!days) throw new Error('Weather forecast was malformed');
+      return { status: response.status, days };
+    };
+    const daily = await read('daily');
+    if (daily.days) return daily.days;
+    if (daily.status !== 400) throw new Error('Weather forecast unavailable');
+    const twiceDaily = await read('twice_daily');
+    if (!twiceDaily.days) throw new Error('Weather forecast unavailable');
+    return twiceDaily.days;
   }
 
   async timerIntent(body: TimerIntent, signal?: AbortSignal): Promise<unknown> {

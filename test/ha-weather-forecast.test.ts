@@ -43,8 +43,20 @@ describe('weather.get_forecasts, the forecast read', () => {
     expect(days.length).toBe(7);
     expect(days[0]).toEqual({ datetime: '2026-11-22T18:00:00.000Z', condition: 'partlycloudy', temperature: 61, templow: 45 });
     expect(days.map(({ condition }) => condition)).toEqual(['partlycloudy', 'rainy', 'lightning-rainy', 'sunny', 'cloudy', 'snowy-rainy', 'windy-variant']);
-    // Only the four fields the wall reads come through.
+    // Only the forecast fields the wall reads come through.
     for (const day of days) expect(Object.keys(day).sort()).toEqual(['condition', 'datetime', 'temperature', 'templow']);
+  });
+
+  test('falls back to twice-daily only when Home Assistant refuses daily, for providers such as NWS', async () => {
+    let calls = 0;
+    const { client, sent } = house(() => ++calls === 1
+      ? new Response('Unsupported forecast type', { status: 400 })
+      : Response.json(RECORDED));
+    expect((await client.weatherForecasts(ENTITY)).length).toBe(7);
+    expect(sent.map(({ body }) => body)).toEqual([
+      JSON.stringify({ entity_id: ENTITY, type: 'daily' }),
+      JSON.stringify({ entity_id: ENTITY, type: 'twice_daily' }),
+    ]);
   });
 
   test('refuses any entity that is not a weather entity before anything is sent', async () => {

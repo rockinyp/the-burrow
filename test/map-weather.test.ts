@@ -155,11 +155,16 @@ describe('the days ahead (ISC-31, ISC-32)', () => {
     const many = Array.from({ length: 16 }, (_, i) => ({ datetime: new Date(Date.UTC(2026, 10, 22 + Math.floor(i / 1), 18)).toISOString(), condition: 'cloudy' as const, temperature: 50, templow: 40 }));
     expect(weather.daysAhead(many, fetched, AT).length).toBe(weather.FORECAST_DAYS);
     const twice = [
-      { datetime: '2026-11-23T15:00:00Z', condition: null, temperature: 51, templow: null },
-      { datetime: '2026-11-23T23:00:00Z', condition: 'sunny' as const, temperature: 99, templow: 98 },
-      { datetime: '2026-11-24T18:00:00Z', condition: null, temperature: null, templow: null },
+      { datetime: '2026-11-23T11:00:00Z', condition: 'fog' as const, temperature: 39, templow: null, isDaytime: false },
+      { datetime: '2026-11-23T18:00:00Z', condition: 'sunny' as const, temperature: 61, templow: null, isDaytime: true },
+      { datetime: '2026-11-24T11:00:00Z', condition: 'rainy' as const, temperature: 50, templow: null, isDaytime: false },
+      { datetime: '2026-11-24T18:00:00Z', condition: 'partlycloudy' as const, temperature: 68, templow: null, isDaytime: true },
+      { datetime: '2026-11-25T18:00:00Z', condition: null, temperature: null, templow: null },
     ];
-    expect(weather.daysAhead(twice, fetched, AT)).toEqual([{ day: '2026-11-23', condition: '', high: 51, low: null }]);
+    expect(weather.daysAhead(twice, fetched, AT)).toEqual([
+      { day: '2026-11-23', condition: 'sunny', high: 61, low: 39 },
+      { day: '2026-11-24', condition: 'partlycloudy', high: 68, low: 50 },
+    ]);
   });
 });
 

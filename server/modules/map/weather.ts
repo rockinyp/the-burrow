@@ -154,24 +154,29 @@ export function readingNow(state: HAState | undefined, houseFresh: boolean, at: 
 
 /**
  * The days ahead, from the held forecast: none if it was read over two hours
- * ago (or never); otherwise one entry per house day from today on, the first
- * Home Assistant gives for that day, at most FORECAST_DAYS. A day with no sky,
- * no high and no low says nothing and is left out; an unknown sky is ''.
+ * ago (or never); otherwise one entry per house day from today on, at most
+ * FORECAST_DAYS. Daily forecasts carry their high/low directly; twice-daily
+ * forecasts are combined so their daytime condition, highest temperature, and
+ * overnight low tell the same one-row-per-day story. A day with no sky, high
+ * or low says nothing and is left out; an unknown sky is ''.
  */
 export function daysAhead(days: readonly HAForecastDay[], fetchedAt: number | null, at: Date): WeatherDayView[] {
   if (fetchedAt === null || at.getTime() - fetchedAt > WEATHER_MAX_AGE_MS || fetchedAt - at.getTime() > 60_000) return [];
   const today = houseDayOf(at);
-  const out: WeatherDayView[] = [];
-  const seen = new Set<string>();
+  const byDay = new Map<string, WeatherDayView>();
   for (const item of days) {
     const day = houseDayOf(new Date(item.datetime));
-    if (day < today || seen.has(day)) continue;
+    if (day < today) continue;
     if (item.condition === null && item.temperature === null && item.templow === null) continue;
-    seen.add(day);
-    out.push({ day, condition: item.condition ?? '', high: item.temperature, low: item.templow });
-    if (out.length === FORECAST_DAYS) break;
+    const current = byDay.get(day) ?? { day, condition: '', high: null, low: null };
+    if (item.condition !== null && (current.condition === '' || item.isDaytime === true)) current.condition = item.condition;
+    if (item.temperature !== null) current.high = current.high === null ? item.temperature : Math.max(current.high, item.temperature);
+    const low = item.templow ?? (item.isDaytime === false ? item.temperature : null);
+    if (low !== null) current.low = current.low === null ? low : Math.min(current.low, low);
+    byDay.set(day, current);
   }
-  return out.sort((a, b) => a.day.localeCompare(b.day));
+  return [...byDay.values()].filter(({ condition, high, low }) => condition || high !== null || low !== null)
+    .sort((a, b) => a.day.localeCompare(b.day)).slice(0, FORECAST_DAYS);
 }
 
 /** The wall's weather from what the house client holds, or undefined while dormant. */
