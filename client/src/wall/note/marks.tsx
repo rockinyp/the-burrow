@@ -39,9 +39,12 @@ export function NoteMark({ kind }: { kind: NoteMarkKind }) {
  */
 export function NoteJar({ used }: { used: number }) {
   const level = Math.min(1, Math.max(0, used));
-  // The liquid left: a full jar holds 33 units, down to a 1.5 sliver when empty.
-  const height = Math.max(1.5, 33 * (1 - level));
-  const top = 47.5 - height;
+  // The liquid left, poured down to the jar's floor: the clip holds it inside
+  // the glass, so its bottom edge runs under the glass's own stroke — no gap
+  // between the ink and the jar's bottom. Full holds 37 units, down to a
+  // 2-unit sliver when empty.
+  const height = Math.max(2, 37 * (1 - level));
+  const top = 51.5 - height;
   return (
     <svg className={`wall-note-jar${level >= 1 ? ' wall-note-jar-empty' : ''}`} viewBox="0 0 56 56" aria-hidden="true" focusable="false">
       <defs>
