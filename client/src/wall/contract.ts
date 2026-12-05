@@ -29,7 +29,7 @@ export const WALL_DOCK = [
   { id: 'day', label: 'THE DAY', sub: 'calendar · photos' },
   { id: 'family', label: 'FAMILY', sub: 'tasks · school' },
   { id: 'pat', label: 'PAT', sub: 'say "Hey Bob" or tap' },
-  { id: 'house', label: 'THE HOUSE', sub: 'groceries · openers' },
+  { id: 'house', label: 'THE HOUSE', sub: 'groceries · controls' },
 ] as const;
 
 /** Where each /api/panel block is shown: the home board, a door, or both (ISC-13). */
