@@ -15,6 +15,11 @@ function BoardRow({item,showPart=false}:{item:BoardItem;showPart?:boolean}) {
 /** On the wall a card never scrolls: the rows that fit, then the rest counted in words on the face button (ISC-2);
  *  a row taller than the whole card says "More below" there, and her open list shows it in full. */
 const BOARD_FIT:FitSelectors={item:'.tasks-board-row, .label',label:'.label',group:'.tasks-board-part, .tasks-board-done, .tasks-board-done > div',done:'.is-done'};
+/** The FAMILY wall board has six slots at 3×2; beyond six, use four columns and add explicit rows. */
+export function taskGridShape(count:number):{columns:number;rows:number} {
+  const columns=count>6?4:3;
+  return {columns,rows:Math.max(2,Math.ceil(count/columns))};
+}
 function BoardCard({person,board,onFace,fit=false}:{person:BoardPerson;board:TasksBoard;onFace:BoardActions['onFace'];fit?:boolean}) {
   const items=useRef<HTMLDivElement>(null),{hiddenRows,hiddenDone,more}=useFitRows(items,BOARD_FIT,fit);
   const left=person.items.filter(item=>!item.done).length;
@@ -37,8 +42,9 @@ function BoardSummary({board,onFace}:{board:TasksBoard;onFace:BoardActions['onFa
 /** `fit`: drawn on the wall behind FAMILY, where no card scrolls; everywhere else the board is as it was. */
 export function TasksBoardView({board,compact=false,clock,onFace,onParent,fit=false}:{board:TasksBoard;compact?:boolean;clock?:string;fit?:boolean}&BoardActions) {
   if(compact)return <BoardSummary board={board} onFace={onFace}/>;
+  const grid=taskGridShape(board.lists.length);
   return <section className="tasks-board" aria-label="Tasks board" data-wall-fit={fit?'':undefined}><header className="tasks-bar"><h2 className="page-title">Schmoyer HQ</h2><span className="tasks-sub">{taskDayLabel(board.day)}</span><div className="tasks-now"><span className="chip">{TASK_PART_LABEL[board.current_part]} · now</span>{clock?<time>{clock}</time>:null}</div></header>
-    <div className="tasks-board-grid">{board.lists.map(person=><BoardCard key={person.id} person={person} board={board} onFace={onFace} fit={fit}/>)}{board.lists.length?null:<p className="tasks-sub">No task lists today.</p>}</div>
+    <div className="tasks-board-grid" data-wall-columns={fit?grid.columns:undefined} data-wall-rows={fit?grid.rows:undefined}>{board.lists.map(person=><BoardCard key={person.id} person={person} board={board} onFace={onFace} fit={fit}/>)}{board.lists.length?null:<p className="tasks-sub">No task lists today.</p>}</div>
     <footer className="tasks-board-foot"><p>Tap your face, then your PIN, to tick your list.</p><span className="tasks-key"><span><span className="tasks-box" aria-hidden="true"/>to do</span><span><span className="tasks-box" data-tick="" aria-hidden="true"/>done</span><span><span className="tasks-flame" aria-hidden="true">streak</span>habit, streak alive</span></span><div className="tasks-parents"><span className="label">Parent</span>{[{id:'mum',name:'Mommy',glyph:'M'},{id:'dad',name:'Daddy',glyph:'D'}].map(person=><button key={person.id} className="btn tasks-ground-button" aria-label={`Open with ${person.name}’s PIN`} onClick={()=>onParent(person)}><span aria-hidden="true">{person.name[0]}</span></button>)}</div></footer>
   </section>;
 }

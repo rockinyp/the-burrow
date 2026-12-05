@@ -69,6 +69,12 @@ test('the public board keeps the current part first even when it is done and a l
 
 const render=(node:Parameters<typeof renderToStaticMarkup>[0])=>renderToStaticMarkup(node);
 const noop=()=>{};
+test('the hosted FAMILY board lays seven children out in four columns and two explicit rows',()=>{
+  const board={day:'2026-12-05',current_part:'morning',lists:Array.from({length:7},(_,i)=>({id:`kid-${i}`,name:`Kid ${i+1}`,glyph:'K',items:[]}))} as unknown as TasksBoard;
+  const html=render(createElement(TasksBoardView,{board,onFace:noop,onParent:noop,fit:true}));
+  expect(html).toContain('data-wall-columns="4"');expect(html).toContain('data-wall-rows="2"');
+  expect(html.match(/class="card tasks-board-card"/g)).toHaveLength(7);
+});
 test('kid-screen successor: real populated personal, rest and PIN screens have no reward or ranking vocabulary',async()=>{
   const {call}=house(),girl=userId('Nora');
   await call('Nora','/api/m/tasks/marks','POST',{task_id:'task_seed_bed',part:'morning',done:true});
@@ -129,6 +135,8 @@ test('Tasks UI uses token colours and shared atoms, with no inline styling or ba
   expect(css).not.toMatch(/color:\s*(?:white|black|red|green|teal|orange)\b/i);
   expect(css).toContain('height: 84px');expect(css).toContain('min-width: 84px');expect(css).toContain('100dvh');
   expect(css).toContain('.tasks-wall-page > .tasks-board-base');
+  expect(css).toContain('.tasks-wall-hosted .tasks-board-grid[data-wall-columns="4"]');
+  expect(css).toContain('.tasks-wall-hosted .tasks-board-grid[data-wall-rows="3"]');
   expect(css).not.toMatch(/\.tasks-wall-page\s*>\s*div\s*\{/);
   expect(css).toMatch(/\.tasks-overlay\s*\{\s*position:\s*fixed/);
   expect(css).toContain('touch-action: pan-y');expect(css).toContain('touch-action: pan-x');

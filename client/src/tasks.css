@@ -119,6 +119,10 @@
 .tasks-board .tasks-bar .page-title { font-size: 30px; }
 .tasks-board .tasks-sub { font-size: 22px; }
 .tasks-board-grid { display: grid; flex: 1; min-height: 0; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); gap: var(--sp-5); align-items: stretch; }
+/* The hosted FAMILY wall sizes its grid to the roster: 3×2 through six, then 4 columns with explicit rows. */
+.tasks-wall-hosted .tasks-board-grid[data-wall-columns="4"] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.tasks-wall-hosted .tasks-board-grid[data-wall-rows="3"] { grid-template-rows: repeat(3,minmax(0,1fr)); }
+.tasks-wall-hosted .tasks-board-grid[data-wall-rows="4"] { grid-template-rows: repeat(4,minmax(0,1fr)); }
 .tasks-board-card { display: flex; flex-direction: column; height: 100%; gap: var(--sp-3); min-width: 0; min-height: 0; }
 .tasks-who.btn { justify-content: start; width: 100%; padding: 0 0 var(--sp-3); border: 0; border-bottom: 1px solid var(--line-soft); background: none; color: var(--ink); font: 400 32px/1.1 var(--display); text-transform: none; letter-spacing: 0; }
 .tasks-own-count { margin-left: auto; text-align: right; color: var(--ink-2); font: 15px/1.2 var(--body); white-space: nowrap; }
