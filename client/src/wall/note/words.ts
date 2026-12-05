@@ -48,6 +48,16 @@ export function undoLeftWords(until: number, now: number): string {
 }
 
 /**
+ * What the ink jar's words say of how full the note stands (ink.ts,
+ * noteFullness): said in words, never by the jar alone.
+ */
+export function inkWords(fullness: number): string {
+  if (fullness >= 0.8) return 'almost out of ink';
+  if (fullness >= 0.5) return 'the note is filling';
+  return 'plenty of ink';
+}
+
+/**
  * Whether the board holds the wall (ISC-116): a finger on the sheet, a line
  * finished within HOLD_AFTER_LINE, a clear whose Undo is still offered, or a
  * change the house has not yet saved.

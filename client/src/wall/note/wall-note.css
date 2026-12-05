@@ -318,9 +318,19 @@
   border-top: 1.5px solid var(--line-soft);
 }
 .wall-note-saving > .wall-note-mark { flex: none; width: 40px; height: 40px; stroke: var(--ink); stroke-width: 3.4; }
-.wall-note-saving p { margin: 0; min-width: 0; }
+.wall-note-saving p { margin: 0; min-width: 0; flex: 1; }
 .wall-note-saving b { display: block; font-size: 24px; font-weight: 600; white-space: nowrap; }
 .wall-note-saving span { display: block; color: var(--ink-2); font-size: 20px; white-space: nowrap; }
+
+/* The ink jar, at the saving card's right: how much ink the note has left,
+   poured as blue liquid that empties as the note fills; empty, the glass and
+   its sliver go red. The words beside it always say the state (words.ts). */
+.wall-note-jar { flex: none; width: 56px; height: 56px; }
+.wall-note-jar-glass { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.wall-note-jar-liquid { fill: var(--kit-note-blue); stroke: none; }
+.wall-note-jar-empty .wall-note-jar-glass { stroke: var(--kit-note-red); }
+.wall-note-jar-empty .wall-note-jar-liquid { fill: var(--kit-note-red); }
+.wall-note-saving-full b { color: var(--kit-note-red); }
 
 /* The board's line marks: strokes in the control's own ink. */
 .wall-note-mark { display: block; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

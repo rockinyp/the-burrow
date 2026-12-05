@@ -50,6 +50,9 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
     expect(page).toContain('data-note-fill=""');
     expect(page).toContain('<b>Fill</b><small>spills ink</small>');
     expect(page).toMatch(/data-note-fill="" aria-pressed="false"/);
+    // The ink jar at the saving card's right, with the words that say how full.
+    expect(page).toContain('wall-note-jar');
+    expect(page).toContain('plenty of ink');
     // Blue and medium in hand: pressed, a tick, and the words "in hand", never colour alone.
     expect(page).toMatch(/data-note-pen="blue" aria-pressed="true"[^]*?<b>Blue<\/b><small>in hand<\/small>[^]*?wall-note-mark-tick/);
     expect([...page.matchAll(/aria-pressed="true"/g)]).toHaveLength(2);

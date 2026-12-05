@@ -94,6 +94,17 @@ export function noteHasRoom(strokes: readonly NoteStroke[]): boolean {
   return strokes.length < MAX_NOTE_STROKES && noteBytes(strokes) + strokeBytes({ p: [[1000, 1000]], c: 'black', w: 1 }) <= MAX_NOTE_BYTES;
 }
 
+/**
+ * How full the note stands, 0 to 1: the tighter of its two stated sizes, the
+ * ink it holds and the lines it holds (ink.ts, the server's own limits). The
+ * ink jar by the saving card shows this; the words say it too (words.ts).
+ */
+export function noteFullness(strokes: readonly NoteStroke[]): number {
+  const ink = noteBytes(strokes) / MAX_NOTE_BYTES;
+  const lines = strokes.length / MAX_NOTE_STROKES;
+  return Math.min(1, Math.max(ink, lines));
+}
+
 /** A new line's id: the wall's own, so a save sent twice is one line. Random, from the page's crypto (no secure context needed). */
 export function newNoteId(random: (bytes: Uint8Array) => Uint8Array = (bytes) => crypto.getRandomValues(bytes)): string {
   const bytes = random(new Uint8Array(12));

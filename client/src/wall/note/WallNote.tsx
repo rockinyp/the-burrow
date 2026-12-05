@@ -50,6 +50,7 @@ import {
   NOTE_ERASER,
   NOTE_INKS,
   NOTE_WIDTHS,
+  noteFullness,
   noteHasRoom,
   paintLine,
   paintNote,
@@ -61,10 +62,10 @@ import {
 } from './ink.ts';
 import { fillStroke } from './fill.ts';
 import { normalizeInkPoint } from '../../screens/owlery-ink.ts';
-import { NoteMark } from './marks.tsx';
+import { NoteMark, NoteJar } from './marks.tsx';
 import { fitCanvas, inkContext, tokenColours } from './NoteSheet.tsx';
 import { createNotePad, type NotePad } from './pad.ts';
-import { clearWords, HOLD_AFTER_LINE, noteHolds, savingWords, undoLeftWords, undoWords } from './words.ts';
+import { clearWords, HOLD_AFTER_LINE, inkWords, noteHolds, savingWords, undoLeftWords, undoWords } from './words.ts';
 import { wallNoteUse, type NoteUse } from './use.ts';
 import './wall-note.css';
 
@@ -274,6 +275,9 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const clear = clearWords(state);
   const saving = savingWords(state);
   const empty = state.strokes.length === 0 && !fingerDown;
+  // The ink jar: how full the note stands, said in words beside it (inkWords), never the jar alone.
+  const fullness = noteFullness(state.strokes);
+  const noteFull = fullness >= 1 || (noRoom && state.strokes.length > 0);
   /** An ink or the eraser takes the sheet; a fill stands down for them. */
   const choose = (next: NotePen) => {
     setTool(next);
@@ -402,9 +406,10 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
             <span className="wall-note-pen-name"><b>Eraser</b><small>{tool === NOTE_ERASER ? 'in hand · rubs out ink' : 'rubs out ink'}</small></span>
             {tool === NOTE_ERASER ? <NoteMark kind="tick" /> : null}
           </button>
-          <div className="wall-note-saving" role="status" data-note-saving={state.saving}>
+          <div className={`wall-note-saving${noteFull ? ' wall-note-saving-full' : ''}`} role="status" data-note-saving={state.saving}>
             <NoteMark kind={saving.saved ? 'saved' : 'owed'} />
-            <p><b>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'The note is full' : saving.line}</b><span>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'clear it to write more' : saving.sub}</span></p>
+            <p><b>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'The note is full' : saving.line}</b><span>{noRoom && state.strokes.length > 0 && state.saving !== 'full' ? 'clear it to write more' : (saving.saved ? inkWords(fullness) : saving.sub)}</span></p>
+            <NoteJar used={fullness} />
           </div>
         </aside>
       </div>

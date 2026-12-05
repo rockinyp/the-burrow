@@ -29,3 +29,29 @@ export function NoteMark({ kind }: { kind: NoteMarkKind }) {
     </svg>
   );
 }
+
+/**
+ * The ink jar by the saving card: how much ink the note has left, shown as the
+ * liquid in a jar (run ISA wall-kit F6). `used` is how full the note stands
+ * (ink.ts, noteFullness), 0 a clean sheet to 1 the note is full; the jar
+ * empties as the note fills. Empty, the glass and its sliver go red — but the
+ * words beside it always say the state outright, never the jar alone.
+ */
+export function NoteJar({ used }: { used: number }) {
+  const level = Math.min(1, Math.max(0, used));
+  // The liquid left: a full jar holds 33 units, down to a 1.5 sliver when empty.
+  const height = Math.max(1.5, 33 * (1 - level));
+  const top = 47.5 - height;
+  return (
+    <svg className={`wall-note-jar${level >= 1 ? ' wall-note-jar-empty' : ''}`} viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="wall-note-jar-clip">
+          <path d="M20 10h16v6c6 3 9 8 9 15v14a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V31c0-7 3-12 9-15z" />
+        </clipPath>
+      </defs>
+      <rect className="wall-note-jar-liquid" x="11" y={top} width="34" height={height} clipPath="url(#wall-note-jar-clip)" />
+      <path className="wall-note-jar-glass" d="M20 10h16v6c6 3 9 8 9 15v14a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V31c0-7 3-12 9-15z" />
+      <path className="wall-note-jar-glass" d="M18 6h20M24 6v4M32 6v4" />
+    </svg>
+  );
+}

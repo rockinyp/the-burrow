@@ -20,8 +20,9 @@ import {
   traceOutline,
   type FillRaster,
 } from '../client/src/wall/note/fill.ts';
-import { paintLine, strokeBytes } from '../client/src/wall/note/ink.ts';
-import { recorder, colour } from './wall-note-rig.ts';
+import { paintLine, strokeBytes, noteFullness } from '../client/src/wall/note/ink.ts';
+import { inkWords } from '../client/src/wall/note/words.ts';
+import { line, recorder, colour } from './wall-note-rig.ts';
 
 const W = 100;
 const H = 80;
@@ -199,5 +200,35 @@ describe("pouring on the wall's own raster (fill.ts fillStroke)", () => {
     for (let y = 8; y < 11; y++) for (let x = 8; x < 11; x++) dot.set(x, y, BLUE);
     expect(maskCount(floodMask(dot.data, 20, 20, [9, 9])!)).toBeLessThan(FILL_LEAST_PIXELS);
     expect(fillStroke([], [450, 450], 'blue', 1, () => 'nfill0007', fakeRaster({ data: new Uint8ClampedArray(0), width: 0, height: 0 }))).toBeNull();
+  });
+});
+
+describe("the ink jar's measure of the note (ink.ts, words.ts)", () => {
+  const lines = (count: number) => Array.from({ length: count }, (_, i) => line(`jar${i}`));
+
+  test('a clean sheet and a small note stand near empty, however many points one line holds', () => {
+    expect(noteFullness([])).toBe(0);
+    const small = noteFullness([line('jar1')]);
+    expect(small).toBeGreaterThan(0);
+    expect(small).toBeLessThan(0.01);
+    // One very long line costs ink, not lines: 2000 points is about a seventh of the note.
+    const long = noteFullness([{ id: 'jar2', p: Array.from({ length: 2000 }, (_, i) => [i % 1001, 500] as [number, number]), c: 'blue', w: 2 }]);
+    expect(long).toBeGreaterThan(0.1);
+    expect(long).toBeLessThan(0.5);
+  });
+
+  test('the fuller measure wins: half the lines says half, four fifths says almost out, all says so too', () => {
+    expect(noteFullness(lines(200))).toBeCloseTo(0.5);
+    expect(noteFullness(lines(320))).toBeCloseTo(0.8);
+    expect(noteFullness(lines(400))).toBe(1);
+  });
+
+  test("the jar's words say the state outright, at the thresholds", () => {
+    expect(inkWords(0)).toBe('plenty of ink');
+    expect(inkWords(0.49)).toBe('plenty of ink');
+    expect(inkWords(0.5)).toBe('the note is filling');
+    expect(inkWords(0.79)).toBe('the note is filling');
+    expect(inkWords(0.8)).toBe('almost out of ink');
+    expect(inkWords(1)).toBe('almost out of ink');
   });
 });
