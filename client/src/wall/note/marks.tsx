@@ -14,7 +14,7 @@ const PATHS: Record<NoteMarkKind, ReactElement> = {
   clear: <><path d="M12 6h18l8 8v28H12z" /><path d="M30 6v8h8M17 33c3-6 6 2 9-3s5-1 6 1" /></>,
   pen: <><path className="wall-note-pen-body" d="M10 30l26-14 5 6-26 14z" /><path d="M10 30l-6 7 9-1M28 20l5 6" /></>,
   eraser: <><path className="wall-note-eraser-body" d="M8 30l18-18 12 12-18 18H14z" /><path d="M17 21l12 12M10 44h28" /></>,
-  bucket: <><path d="M14 12l13-5 9 11-9 14-15-4-2-10z" /><path d="M14 12l3 12M27 7c6-4 12 0 10 6" /><path className="wall-note-pen-body" d="M8 39c0-3 2-5 5-5s5 2 5 5-2 5-5 5-5-2-5-5z" /></>,
+  bucket: <><path d="M12 17L28 8l9 12-10 17-13-3z" /><path d="M12 17C13 7 24 3 28 8" /><path className="wall-note-pen-body" d="M8 27c-2 3.2-3.2 5.2-3.2 7.2a3.6 3.6 0 0 0 7.2 0c0-2-1.6-4-4-7.2z" /></>,
   tick: <><circle cx="24" cy="24" r="18" /><path d="M15 24l6 6 12-13" /></>,
   saved: <path d="M10 25l9 9 19-20" />,
   owed: <><circle cx="24" cy="24" r="16" /><path d="M24 14v11l7 5" /></>,

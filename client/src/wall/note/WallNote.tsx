@@ -394,7 +394,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
             onClick={pickFill}
           >
             <NoteMark kind="bucket" />
-            <span className="wall-note-pen-name"><b>Fill</b><small>spills ink</small></span>
+            <span className="wall-note-pen-name"><b>Fill</b><small>{tool === 'fill' ? 'in hand · spills ink' : 'spills ink'}</small></span>
             {tool === 'fill' ? <NoteMark kind="tick" /> : null}
           </button>
           <button type="button" className="wall-note-pen wall-note-eraser" data-note-pen={NOTE_ERASER} aria-pressed={tool === NOTE_ERASER} onClick={() => choose(NOTE_ERASER)}>
