@@ -90,16 +90,16 @@ describe('ISC-92 shows: today\'s dinner on the Today card, its Week day and the 
   test('shows: the Today card\'s foot carries the kit\'s dinner mark, DINNER in words and tonight\'s dish', () => {
     const line = unhoisted(html(createElement(DinnerLine, { dinner: DINNERS, day: DAY })));
     expect(line).toBe(
-      `<p class="wall-dinner" data-dinner="${DAY}"><span class="wall-dinner-mark" aria-hidden="true">${MARK('/wall/kit/mark/dinner.svg', 50)}</span>`
-      + '<span class="wall-dinner-word">Dinner</span><b class="wall-dinner-dish">Chicken tacos</b></p>',
+      `<button type="button" class="wall-dinner" data-dinner="${DAY}" data-dish="" aria-label="Dinner: Chicken tacos. Tap for the recipe."><span class="wall-dinner-mark" aria-hidden="true">${MARK('/wall/kit/mark/dinner.svg', 50)}</span>`
+      + '<span class="wall-dinner-word">Dinner</span><b class="wall-dinner-dish">Chicken tacos</b></button>',
     );
     // A kit without the dinner mark keeps the box and leaves it empty: never a glyph.
     expect(html(createElement(DinnerLine, { dinner: DINNERS, day: DAY, kit: NO_MARK }))).toBe(
-      `<p class="wall-dinner" data-dinner="${DAY}"><span class="wall-dinner-mark" aria-hidden="true"></span>`
-      + '<span class="wall-dinner-word">Dinner</span><b class="wall-dinner-dish">Chicken tacos</b></p>',
+      `<button type="button" class="wall-dinner" data-dinner="${DAY}" data-dish="" aria-label="Dinner: Chicken tacos. Tap for the recipe."><span class="wall-dinner-mark" aria-hidden="true"></span>`
+      + '<span class="wall-dinner-word">Dinner</span><b class="wall-dinner-dish">Chicken tacos</b></button>',
     );
     const home = board(panelOf(AT, DINNERS));
-    expect(home).toContain('<div class="wall-place" data-place="dinner"><p class="wall-dinner"');
+    expect(home).toContain('<div class="wall-place" data-place="dinner"><button type="button" class="wall-dinner"');
     expect(home).toContain('Chicken tacos');
     // Only tonight's: tomorrow's line is the Week page's.
     expect(home).not.toContain('Potato soup');

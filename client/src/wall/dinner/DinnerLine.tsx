@@ -21,6 +21,10 @@
  * The day's cooks from the chore rotation ride beside the dish as their faces
  * (PersonMark), never a typed name — the face is the family's own mark, and
  * the day's face is named for a reader who cannot see it.
+ *
+ * A day with a dish is a button: one tap opens the recipe sheet (the stage
+ * owns it; recipe-open.ts is the seam). A day with no meal stays the plain
+ * line it always was — NO_MEAL is never a door.
  */
 import { useLayoutEffect, useRef } from 'react';
 import type { PanelDinner } from '../../api.ts';
@@ -28,6 +32,7 @@ import { KitPicture } from '../kit/KitPicture.tsx';
 import type { KitLists } from '../kit/kit.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { DISH_SIZES, NO_MEAL, dinnerCook, dinnerOn } from './dinner.ts';
+import { openRecipeSheet } from './recipe-open.ts';
 import './wall-dinner.css';
 
 export const READY: boolean = true;
@@ -64,8 +69,9 @@ export function DinnerLine({ dinner, day, kit }: DinnerLineProps) {
   const ref = useRef<HTMLElement>(null);
   useDishFit(ref, dish);
   if (!Array.isArray(dinner)) return null;
-  return (
-    <p className="wall-dinner" data-dinner={day}>
+  // The line's one content, in the shape it always had.
+  const content = (
+    <>
       <span className="wall-dinner-mark" aria-hidden="true"><KitPicture place="mark" name="dinner" on="card" size={50} kit={kit} /></span>
       <span className="wall-dinner-word">Dinner</span>
       {cook?.length ? (
@@ -74,6 +80,20 @@ export function DinnerLine({ dinner, day, kit }: DinnerLineProps) {
         </span>
       ) : null}
       <b ref={ref} className="wall-dinner-dish" data-none={dish ? undefined : ''}>{dish ?? NO_MEAL}</b>
-    </p>
+    </>
+  );
+  // A dish opens the recipe sheet; no meal planned stays the plain line.
+  if (!dish) return <p className="wall-dinner" data-dinner={day}>{content}</p>;
+  return (
+    <button
+      type="button"
+      className="wall-dinner"
+      data-dinner={day}
+      data-dish=""
+      aria-label={`Dinner: ${dish}. Tap for the recipe.`}
+      onClick={() => openRecipeSheet({ day, dinner })}
+    >
+      {content}
+    </button>
   );
 }

@@ -59,3 +59,12 @@
 .wall-day-dinner[data-on="card"] .wall-day-dinner-word { color: var(--gold-ink); }
 .wall-day-dinner[data-on="ground"] .wall-day-dinner-word { color: var(--on-bg-2); }
 .wall-day-dinner-dish { flex: 1 1 auto; min-width: 0; font-style: italic; overflow: clip; text-overflow: ellipsis; }
+
+/* ---------- the recipe door (2026-12-05) ---------- */
+/* A day with a dish draws the line as a button (the recipe sheet's door); the
+   plain line's own rules above apply to it unchanged — a button resets to them. */
+button.wall-dinner {
+  background: none; border: none; padding: 0;
+  font: inherit; text-align: left;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}

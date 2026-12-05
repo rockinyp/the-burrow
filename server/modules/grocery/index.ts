@@ -19,8 +19,9 @@ import type {
   RestorePeople,
   ViewCtx,
 } from '../../module.ts';
-import { DINNER_FILE, dinnerRoutes, exportDinners, insertDinners, panelDinner, readDinners } from './dinner.ts';
+import { DINNER_FILE, dinnerRoutes, dinnerWindow, exportDinners, houseDayOf, insertDinners, panelDinner, readDinners } from './dinner.ts';
 import { startDinnerSync } from './anylist.ts';
+import { recipeForDay } from './recipe.ts';
 
 const PANEL_ACTOR = {
   kind: 'agent',
@@ -229,6 +230,18 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
+  }
+
+  // The recipe sheet's one read (recipe.ts): the recipe AnyList's meal plan
+  // names for a day in the dinner window, or null when there is none this box
+  // can read. Read-only, so it asks no wall PIN: the dinner line is already
+  // the whole family's, and so is its recipe.
+  if (ctx.method === 'GET' && ctx.subPath === '/recipe') {
+    const url = new URL(ctx.req.url);
+    const today = houseDayOf(new Date());
+    const day = url.searchParams.get('day') ?? today;
+    if (!dinnerWindow(today).includes(day)) return json({ recipe: null });
+    return json({ recipe: await recipeForDay(day) });
   }
 
   if (ctx.method === 'POST' && ctx.subPath === '/items') {

@@ -26,6 +26,8 @@ import { FrontPage, READY as FRONT_PAGE_READY } from './front/FrontPage.tsx';
 import { WallFacesProvider } from './people/faces.tsx';
 import { wallPlacesOn, wallPlacesToday } from './home/places.ts';
 import { VoiceUndoLayer } from './views/add-event/VoiceUndo.tsx';
+import { RecipeSheet } from './dinner/RecipeSheet.tsx';
+import { subscribeRecipeSheet, type RecipeSheetOpen } from './dinner/recipe-open.ts';
 import './wall.css';
 
 /** A view the stage shows under everything: the home board or a door, never the memories viewer. */
@@ -163,6 +165,11 @@ function WallStage() {
   // a layer over it, held apart, so closing the viewer shows this view as it was.
   const [view, setViewState] = useState<WallBaseView>('home');
   const [memories, setMemories] = useState<WallMemoriesOpen | null>(null);
+  // The recipe sheet (a tap of the dinner line, the front page's supper item):
+  // the day it is for and the dinner lane it reads. The stage is the seam's
+  // one listener (recipe-open.ts); closing is the sheet's own Back.
+  const [recipe, setRecipe] = useState<RecipeSheetOpen | null>(null);
+  useEffect(() => subscribeRecipeSheet(setRecipe), []);
   const shown: WallView = memories ? 'memories' : view;
   const [focusPerson, setFocusPerson] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -364,6 +371,12 @@ function WallStage() {
         {/* What Pat just added by voice, with Undo (lane H, H3): read with the panel the moment her turn ends. Its z-index
             (108) sets it over Pat (50) and under the timers' cards (110, 120), so it mounts here and the timers' layer stays last. */}
         <VoiceUndoLayer panel={panel} reload={reload} />
+        {/* The recipe sheet (2026-12-05): the memories viewer's own place over the
+            stage (z-index 40), under Pat (50) and the timers' cards (110, 120), so a
+            done card still takes the screen and the speaker still rings over it. */}
+        {recipe
+          ? <RecipeSheet day={recipe.day} dinner={recipe.dinner ?? panel?.blocks.grocery?.dinner} onClose={() => setRecipe(null)} />
+          : null}
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <PatLayer />
         <TimersLayer home={view === 'home'} />

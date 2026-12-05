@@ -1,0 +1,148 @@
+/**
+ * The recipe sheet (2026-12-05), the approved mockup recipe-sheet-v3 in the
+ * wall's own tokens: a layer over the stage in the memories viewer's place
+ * (z-index 40, under Pat at 50 and the timers' cards), one cream card on the
+ * ground, gold keylines, serif, nothing that scrolls.
+ *
+ * Dark --ink text only ever sits on a cream surface (--surface): the sheet's
+ * card paints one, so its inks are --ink*; the top bar sits straight on the
+ * ground, so its title takes --on-* — the two ink scales, per the token rule.
+ */
+.wall-recipe {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; flex-direction: column;
+  padding: 32px 48px; gap: 20px;
+  overflow: clip; color: var(--on-bg);
+  background: var(--bg);
+}
+
+/* ---------- the top bar: Back, the dish, a running timer, the cooks ---------- */
+.wall-recipe-top { flex: none; display: flex; align-items: center; gap: 28px; min-height: 96px; }
+.wall-recipe-back {
+  flex: none; height: 72px; min-width: 160px; padding: 0 32px;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface); color: var(--ink);
+  border: 2px solid var(--line); border-radius: 4px;
+  box-shadow: var(--shadow);
+  font-family: inherit; font-size: 24px; letter-spacing: .04em; text-align: left;
+}
+.wall-recipe-back::before { content: '‹'; font-size: 30px; color: var(--accent-ink); line-height: 1; }
+.wall-recipe-title { flex: 1 1 auto; min-width: 0; }
+.wall-recipe-kicker {
+  font-size: 16px; letter-spacing: .26em; text-transform: uppercase;
+  color: var(--on-accent); margin-bottom: 4px;
+  white-space: nowrap; overflow: clip; text-overflow: ellipsis;
+}
+.wall-recipe-dish {
+  margin: 0; font-size: 46px; font-weight: 600; line-height: 1.05; letter-spacing: .01em;
+  color: var(--on-bg); white-space: nowrap; overflow: clip; text-overflow: ellipsis;
+}
+
+/* The running timer pill, between the title and the faces (the mockup's green pill). */
+.wall-recipe-running {
+  flex: none; display: inline-flex; align-items: center; gap: 12px;
+  height: 64px; padding: 0 28px;
+  background: var(--accent); color: var(--surface);
+  border: 2px solid var(--line); border-radius: 999px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .3);
+  font-size: 24px; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+}
+
+/* The day's cooks, faces only, overlapping like the dinner line's own. */
+.wall-recipe-cooks { flex: none; display: flex; margin-left: auto; }
+.wall-recipe-cook { width: 96px; height: 96px; margin-left: -14px; }
+.wall-recipe-cook:first-child { margin-left: 0; }
+.wall-recipe-cook > .wall-person-mark, .wall-recipe-cook > * { width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--line); }
+
+/* ---------- the one card: ingredients left, steps right ---------- */
+.wall-recipe-card {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; grid-template-columns: 560px 1fr;
+  background: var(--surface); color: var(--ink);
+  border: 2px solid var(--line); border-radius: 4px;
+  box-shadow: var(--shadow);
+  overflow: clip;
+}
+.wall-recipe-card:has(> .wall-recipe-wait) { grid-template-columns: 1fr; }
+.wall-recipe-col { min-width: 0; min-height: 0; padding: 22px 36px; overflow: clip; display: flex; flex-direction: column; }
+.wall-recipe-col[data-recipe='steps'] { border-left: 2px solid var(--line-soft); }
+.wall-recipe-label {
+  flex: none; font-size: 15px; letter-spacing: .26em; text-transform: uppercase;
+  color: var(--gold-ink); margin-bottom: 16px;
+}
+.wall-recipe-wait { margin: auto; font-size: 26px; font-style: italic; color: var(--ink-2); text-align: center; padding: 0 48px; }
+
+/* Ingredients: one line each, gold rules between, quantities quieter. */
+.wall-recipe-ings { margin: 0; padding: 0; list-style: none; min-height: 0; overflow: clip; }
+.wall-recipe-ing {
+  display: flex; align-items: baseline; gap: 16px;
+  font-size: 24px; line-height: 1.2; color: var(--ink);
+  padding: 9px 0; border-bottom: 1px solid var(--line-soft);
+}
+.wall-recipe-ing:last-child { border-bottom: none; }
+.wall-recipe-ing-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-ink); align-self: center; }
+.wall-recipe-ing-qty { flex: none; color: var(--ink-2); font-style: italic; }
+.wall-recipe-ing-name { min-width: 0; overflow-wrap: anywhere; }
+.wall-recipe-ing-note { flex: 1 1 auto; min-width: 0; color: var(--ink-2); font-style: italic; text-align: right; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Steps: one column until RECIPE_STEP_COLUMNS_AT, then two (the no-scroll rule). */
+.wall-recipe-steps {
+  margin: 0; padding: 0; list-style: none;
+  min-height: 0; overflow: clip;
+  display: flex; flex-direction: column;
+}
+.wall-recipe-col[data-two] .wall-recipe-steps {
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; align-content: start;
+  padding-right: 8px;
+}
+.wall-recipe-step { min-width: 0; margin-bottom: 10px; }
+.wall-recipe-col[data-two] .wall-recipe-step { margin-bottom: 6px; }
+.wall-recipe-step-tap {
+  display: flex; align-items: flex-start; gap: 18px; width: 100%;
+  padding: 12px 14px; min-height: 64px;
+  background: none; border: 2px solid transparent; border-radius: 4px;
+  font-family: inherit; font-size: 23px; line-height: 1.28; color: var(--ink); text-align: left;
+}
+.wall-recipe-col[data-two] .wall-recipe-step-tap { font-size: 20px; line-height: 1.26; padding: 8px 10px; gap: 14px; }
+.wall-recipe-step-num {
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--surface);
+  border: 2px solid var(--line);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
+  font-style: normal; font-size: 24px; font-weight: 700;
+}
+.wall-recipe-col[data-two] .wall-recipe-step-num { width: 44px; height: 44px; font-size: 21px; }
+.wall-recipe-step-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* A step tapped done (in-session): the number darkens, the words strike through and quiet. */
+.wall-recipe-step[data-done] .wall-recipe-step-num { background: var(--accent-2); }
+.wall-recipe-step[data-done] .wall-recipe-step-text { text-decoration: line-through; color: var(--ink-2); }
+
+/* The timer chip under a step whose words name a duration. */
+.wall-recipe-chip {
+  display: inline-flex; align-items: center; gap: 12px;
+  height: 56px; margin: 8px 0 2px 70px; padding: 0 24px;
+  background: var(--surface-3); color: var(--ink);
+  border: 2px solid var(--line); border-radius: 999px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .3);
+  font-family: inherit; font-size: 21px; font-weight: 600;
+}
+.wall-recipe-col[data-two] .wall-recipe-chip { margin-left: 60px; height: 52px; font-size: 19px; }
+.wall-recipe-chip b { color: var(--accent-ink); font-weight: 700; }
+.wall-recipe-chip-clock {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--line);
+  position: relative; display: inline-block;
+}
+.wall-recipe-chip-clock::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 2px; height: 9px; background: var(--surface);
+  transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(35deg);
+}
+.wall-recipe-chip-clock::before {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 2px; height: 6px; background: var(--surface);
+  transform-origin: 50% 0%; transform: translateX(-50%) rotate(210deg);
+}
+.wall-recipe-running .wall-recipe-chip-clock { width: 28px; height: 28px; }
