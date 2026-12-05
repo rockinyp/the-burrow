@@ -234,9 +234,9 @@
 .wall-note-tools {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
-  padding: 22px 24px;
+  padding: 18px 24px;
   overflow: clip;
   border-radius: 8px;
   background: var(--surface);
@@ -253,14 +253,14 @@
   letter-spacing: .28em;
 }
 .wall-note-tools-label em { color: var(--ink-2); font: italic 400 22px/1.2 var(--display); letter-spacing: 0; }
-.wall-note-inks { display: flex; flex-direction: column; gap: 10px; }
+.wall-note-inks { display: flex; flex-direction: column; gap: 8px; }
 
 .wall-note-pen {
   display: grid;
   grid-template-columns: 76px 1fr 44px;
   align-items: center;
   gap: 12px;
-  min-height: 76px;
+  min-height: 68px;
   padding: 0 14px 0 12px;
   border: 2px solid var(--surface-3);
   border-radius: 10px;
@@ -281,7 +281,9 @@
 .wall-note-pen-name b { display: block; font-size: 32px; font-weight: 600; line-height: 1.05; }
 .wall-note-pen-name small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 20px; }
 .wall-note-pen > .wall-note-mark-tick, .wall-note-width > .wall-note-mark-tick { width: 44px; height: 44px; stroke: var(--gold-ink); stroke-width: 3.4; }
-.wall-note-eraser { min-height: 86px; margin-top: 6px; }
+.wall-note-eraser { min-height: 76px; margin-top: 4px; }
+/* The fill, the paint bucket: the eraser's own shape of card, a bucket whose poured drop is the ink in hand. */
+.wall-note-fill { min-height: 76px; }
 
 .wall-note-widths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .wall-note-width {
@@ -291,7 +293,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 100px;
+  min-height: 80px;
   border: 2px solid var(--surface-3);
   border-radius: 10px;
   background: var(--surface-2);

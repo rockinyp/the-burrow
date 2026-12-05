@@ -50,13 +50,17 @@ import {
   NOTE_ERASER,
   NOTE_INKS,
   NOTE_WIDTHS,
+  noteHasRoom,
   paintLine,
   paintNote,
   type InkColour,
   type InkSize,
+  type NoteInkId,
   type NotePen,
   type NoteWidth,
 } from './ink.ts';
+import { fillStroke } from './fill.ts';
+import { normalizeInkPoint } from '../../screens/owlery-ink.ts';
 import { NoteMark } from './marks.tsx';
 import { fitCanvas, inkContext, tokenColours } from './NoteSheet.tsx';
 import { createNotePad, type NotePad } from './pad.ts';
@@ -84,7 +88,12 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const board = given ?? wallNoteBoard();
   const use = givenUse ?? wallNoteUse();
   const state = useSyncExternalStore(board.subscribe, board.state, board.state);
-  const [pen, setPen] = useState<NotePen>('blue');
+  /** The ink in hand: the pen a fill pours with, kept even while the eraser or the fill is held. */
+  const [ink, setInk] = useState<NoteInkId>('blue');
+  /** What the sheet is touched with: an ink pen, the eraser, or the fill (the paint bucket). */
+  const [tool, setTool] = useState<NotePen | 'fill'>('blue');
+  /** The pen the pad writes with: the fill pours instead of writing. */
+  const pen: NotePen = tool === 'fill' ? ink : tool;
   const [width, setWidth] = useState<NoteWidth>(2);
   const [fingerDown, setFingerDown] = useState(false);
   const [lastLineAt, setLastLineAt] = useState<number | null>(null);
@@ -179,8 +188,35 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
     setLastLineAt(Date.now());
   };
 
+  /**
+   * Pour a fill (the paint bucket): the region under the tap, in the ink in
+   * hand, becomes one closed line owed to the house like any other. A tap on
+   * open paper fills the whole note. Nothing is owed when the note is full,
+   * the tap is off the sheet, or the region is too small to pour.
+   */
+  const pour = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const target = event.currentTarget;
+    const bounds = target.getBoundingClientRect();
+    const at = { clientX: event.clientX, clientY: event.clientY };
+    if (!noteHasRoom(state.strokes)) {
+      setNoRoom(true);
+      return;
+    }
+    const stroke = fillStroke(state.strokes, normalizeInkPoint(bounds, at), ink, width, () => newNoteId());
+    if (!stroke) return;
+    setNoRoom(false);
+    board.draw(stroke);
+    use.lifted();
+    setLastLineAt(Date.now());
+  };
+
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (tool === 'fill') {
+      event.preventDefault();
+      pour(event);
+      return;
+    }
     const target = event.currentTarget;
     const writing = pad.pointer();
     // A second finger while the first still writes is not a line; a first finger the browser lost is finished first.
@@ -238,7 +274,14 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const clear = clearWords(state);
   const saving = savingWords(state);
   const empty = state.strokes.length === 0 && !fingerDown;
-  const choose = (next: NotePen) => setPen(next);
+  /** An ink or the eraser takes the sheet; a fill stands down for them. */
+  const choose = (next: NotePen) => {
+    setTool(next);
+    const one = NOTE_INKS.find((each) => each.id === next);
+    if (one) setInk(one.id);
+  };
+  /** The fill takes the sheet; the ink in hand is what it pours. */
+  const pickFill = () => setTool('fill');
 
   return (
     <div className="wall-note" data-wall-note="">
@@ -303,22 +346,22 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
           ) : null}
         </section>
 
-        <aside className="wall-note-tools" aria-label="Pens" style={{ '--pen-now': `var(${NOTE_INKS.find((ink) => ink.id === pen)?.token ?? '--ink-2'})` } as CSSProperties}>
+        <aside className="wall-note-tools" aria-label="Pens" style={{ '--pen-now': `var(${NOTE_INKS.find((inkNow) => inkNow.id === ink)?.token ?? '--ink-2'})` } as CSSProperties}>
           <p className="wall-note-tools-label"><span>INK</span><em>pick a pen</em></p>
           <div className="wall-note-inks">
-            {NOTE_INKS.map((ink) => (
+            {NOTE_INKS.map((one) => (
               <button
-                key={ink.id}
+                key={one.id}
                 type="button"
                 className="wall-note-pen"
-                data-note-pen={ink.id}
-                aria-pressed={pen === ink.id}
-                style={{ '--pen': `var(${ink.token})` } as CSSProperties}
-                onClick={() => choose(ink.id)}
+                data-note-pen={one.id}
+                aria-pressed={tool === one.id}
+                style={{ '--pen': `var(${one.token})` } as CSSProperties}
+                onClick={() => choose(one.id)}
               >
                 <NoteMark kind="pen" />
-                <span className="wall-note-pen-name"><b>{ink.label}</b>{pen === ink.id ? <small>in hand</small> : null}</span>
-                {pen === ink.id ? <NoteMark kind="tick" /> : null}
+                <span className="wall-note-pen-name"><b>{one.label}</b>{tool === one.id ? <small>in hand</small> : null}</span>
+                {tool === one.id ? <NoteMark kind="tick" /> : null}
               </button>
             ))}
           </div>
@@ -341,10 +384,23 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
               </button>
             ))}
           </div>
-          <button type="button" className="wall-note-pen wall-note-eraser" data-note-pen={NOTE_ERASER} aria-pressed={pen === NOTE_ERASER} onClick={() => choose(NOTE_ERASER)}>
+          <p className="wall-note-tools-label"><span>FILL</span><em>the paint bucket</em></p>
+          <button
+            type="button"
+            className="wall-note-pen wall-note-fill"
+            data-note-fill=""
+            aria-pressed={tool === 'fill'}
+            style={{ '--pen': `var(${NOTE_INKS.find((one) => one.id === ink)?.token ?? '--ink-2'})` } as CSSProperties}
+            onClick={pickFill}
+          >
+            <NoteMark kind="bucket" />
+            <span className="wall-note-pen-name"><b>Fill</b><small>spills ink</small></span>
+            {tool === 'fill' ? <NoteMark kind="tick" /> : null}
+          </button>
+          <button type="button" className="wall-note-pen wall-note-eraser" data-note-pen={NOTE_ERASER} aria-pressed={tool === NOTE_ERASER} onClick={() => choose(NOTE_ERASER)}>
             <NoteMark kind="eraser" />
-            <span className="wall-note-pen-name"><b>Eraser</b><small>{pen === NOTE_ERASER ? 'in hand · rubs out ink' : 'rubs out ink'}</small></span>
-            {pen === NOTE_ERASER ? <NoteMark kind="tick" /> : null}
+            <span className="wall-note-pen-name"><b>Eraser</b><small>{tool === NOTE_ERASER ? 'in hand · rubs out ink' : 'rubs out ink'}</small></span>
+            {tool === NOTE_ERASER ? <NoteMark kind="tick" /> : null}
           </button>
           <div className="wall-note-saving" role="status" data-note-saving={state.saving}>
             <NoteMark kind={saving.saved ? 'saved' : 'owed'} />

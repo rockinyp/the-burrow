@@ -80,6 +80,7 @@ export function recorder() {
     beginPath: () => ops.push('begin'),
     moveTo: (x, y) => ops.push(`move ${x},${y}`),
     lineTo: (x, y) => ops.push(`line ${x},${y}`),
+    closePath: () => ops.push('close'),
     arc: (x, y, r) => ops.push(`dot ${x},${y} r${r}`),
     stroke: () => ops.push(`stroke ${ctx.globalCompositeOperation} ${ctx.strokeStyle} ${ctx.lineWidth}`),
     fill: () => ops.push(`fill ${ctx.globalCompositeOperation} ${ctx.fillStyle}`),

@@ -46,6 +46,10 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
     for (const ink of NOTE_INKS) expect(page).toContain(`<b>${ink.label}</b>`);
     expect([...page.matchAll(/data-note-pen="(\w+)"/g)].map((m) => m[1])).toEqual(['black', 'blue', 'red', 'green', 'gold', 'erase']);
     expect([...page.matchAll(/data-note-width="(\d)"[^>]*>[^]*?<b>(\w+)<\/b>/g)].map((m) => m[2])).toEqual(['Fine', 'Medium', 'Bold']);
+    // The fill, the paint bucket, in its own words; the ink in hand is what it pours.
+    expect(page).toContain('data-note-fill=""');
+    expect(page).toContain('<b>Fill</b><small>spills ink</small>');
+    expect(page).toMatch(/data-note-fill="" aria-pressed="false"/);
     // Blue and medium in hand: pressed, a tick, and the words "in hand", never colour alone.
     expect(page).toMatch(/data-note-pen="blue" aria-pressed="true"[^]*?<b>Blue<\/b><small>in hand<\/small>[^]*?wall-note-mark-tick/);
     expect([...page.matchAll(/aria-pressed="true"/g)]).toHaveLength(2);
@@ -116,8 +120,8 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
     expect((424 - 2 * 24 - 2 * 12) / 3).toBeGreaterThanOrEqual(64);
     expect(px(rule('.wall-note-unclear'), 'min-height')).toBeGreaterThanOrEqual(64);
     expect(source('client/src/wall/wall-views.css')).toMatch(/\.wall-home-btn \{[^}]*min-width: 232px/);
-    // The pens' panel holds its five pens, three widths, the eraser and the saving line inside 880 px.
-    const panel = 22 * 2 + 25 * 2 + (5 * 76 + 4 * 10) + 100 + (86 + 6) + 70 + 10 * 5;
+    // The pens' panel holds its five pens, three widths, the fill, the eraser and the saving line inside 880 px.
+    const panel = 18 * 2 + 32 * 3 + (5 * 68 + 4 * 8) + 80 + 76 + (76 + 4) + 70 + 8 * 7;
     expect(panel).toBeLessThanOrEqual(px(body, 'height'));
   });
 

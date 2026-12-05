@@ -6,7 +6,7 @@
  */
 import type { ReactElement } from 'react';
 
-export type NoteMarkKind = 'close' | 'undo' | 'clear' | 'pen' | 'eraser' | 'tick' | 'saved' | 'owed' | 'plus' | 'arrow';
+export type NoteMarkKind = 'close' | 'undo' | 'clear' | 'pen' | 'eraser' | 'bucket' | 'tick' | 'saved' | 'owed' | 'plus' | 'arrow';
 
 const PATHS: Record<NoteMarkKind, ReactElement> = {
   close: <path d="M13 13l22 22M35 13L13 35" />,
@@ -14,6 +14,7 @@ const PATHS: Record<NoteMarkKind, ReactElement> = {
   clear: <><path d="M12 6h18l8 8v28H12z" /><path d="M30 6v8h8M17 33c3-6 6 2 9-3s5-1 6 1" /></>,
   pen: <><path className="wall-note-pen-body" d="M10 30l26-14 5 6-26 14z" /><path d="M10 30l-6 7 9-1M28 20l5 6" /></>,
   eraser: <><path className="wall-note-eraser-body" d="M8 30l18-18 12 12-18 18H14z" /><path d="M17 21l12 12M10 44h28" /></>,
+  bucket: <><path d="M14 12l13-5 9 11-9 14-15-4-2-10z" /><path d="M14 12l3 12M27 7c6-4 12 0 10 6" /><path className="wall-note-pen-body" d="M8 39c0-3 2-5 5-5s5 2 5 5-2 5-5 5-5-2-5-5z" /></>,
   tick: <><circle cx="24" cy="24" r="18" /><path d="M15 24l6 6 12-13" /></>,
   saved: <path d="M10 25l9 9 19-20" />,
   owed: <><circle cx="24" cy="24" r="16" /><path d="M24 14v11l7 5" /></>,

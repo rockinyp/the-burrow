@@ -140,6 +140,7 @@ export type InkContext = {
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
+  closePath(): void;
   arc(x: number, y: number, radius: number, start: number, end: number): void;
   stroke(): void;
   fill(): void;
@@ -161,7 +162,10 @@ const at = (size: InkSize, [x, y]: readonly [number, number]): [number, number] 
 /**
  * Paint one line, or its newest part: the points from `from` on, joined to
  * the point before. A pen paints over; the eraser takes ink away beneath it.
- * A single point is a dot.
+ * A single point is a dot. A closed line — three or more points that end
+ * where they began, the paint bucket's fill (fill.ts) — is painted as a
+ * filled shape, its border stroked over in the same ink so the anti-aliased
+ * fringe of the pen lines around it is covered, not ringed.
  */
 export function paintLine(
   ctx: InkContext,
@@ -172,6 +176,9 @@ export function paintLine(
 ): void {
   if (line.p.length === 0 || from >= line.p.length) return;
   const width = lineWidthOn(size, line.c, line.w);
+  const first = line.p[0]!;
+  const last = line.p[line.p.length - 1]!;
+  const closed = line.p.length >= 3 && first[0] === last[0] && first[1] === last[1];
   ctx.save();
   if (line.c === NOTE_ERASER) {
     // Only the eraser's own opacity counts here: any solid ink takes the same ink away.
@@ -199,6 +206,10 @@ export function paintLine(
     for (let i = start + 1; i < line.p.length; i++) {
       const [x, y] = at(size, line.p[i]!);
       ctx.lineTo(x, y);
+    }
+    if (closed) {
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.stroke();
   }
