@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SchoolSheet } from '../../api.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
+import { NumberPad } from '../kit/NumberPad.tsx';
+import { PIN_LENGTH } from '../kit/keys.ts';
 
 /**
  * THE SCHOOL SHEETS on the wall (FAMILY door, second page) — the Tasks
@@ -15,13 +17,7 @@ import { PersonMark } from '../people/PersonMark.tsx';
  *    check or uncheck, the ring and counts following live.
  */
 
-const PIN_LENGTH = 4;
-
 type WallPerson = { id: string; name: string };
-
-type PinState =
-  | { phase: 'entering'; pin: string }
-  | { phase: 'wrong' };
 
 export function WallSchool({
   sheets,
@@ -36,13 +32,12 @@ export function WallSchool({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const ordered = useMemo(
-    () =>
-      [...sheets]
-        .map((one) => ({ sheet: one, person: people.find((person) => person.id === one.student.id) }))
-        .sort((a, b) => (a.person?.name ?? a.sheet.student.name).localeCompare(b.person?.name ?? b.sheet.student.name)),
-    [sheets, people],
-  );
+  const ordered = useMemo(() => people.map((person) => ({
+    person,
+    sheet: sheets.find((one) => one.student.id === person.id),
+  })), [sheets, people]);
+  const columns = ordered.length > 6 ? 4 : 3;
+  const rows = Math.max(2, Math.ceil(ordered.length / columns));
 
   const reload = useCallback((studentId: string) => {
     fetch(`/api/panel/m/school/sheet?student=${encodeURIComponent(studentId)}`)
@@ -82,15 +77,26 @@ export function WallSchool({
   if (!chosen) {
     return (
       <div className="wall-school-roster">
-        <div className="wall-school-kids">
+        <div className="wall-school-kids" data-wall-columns={columns} data-wall-rows={rows}>
           {ordered.map(({ sheet: one, person }) => {
-            const name = person?.name ?? one.student.name;
+            const name = person.name;
+            if (!one) {
+              return (
+                <div className="wall-school-kid card" data-has-sheet="false" role="group" aria-label={`${name}: no school sheet available`} key={person.id}>
+                  <PersonMark shape="avatar" id={person.id} glyph={name.slice(0, 1)} />
+                  <span className="wall-school-kid-name">{name}</span>
+                  <span className="wall-school-kid-count no-sheet">No school sheet available</span>
+                </div>
+              );
+            }
             const left = one.cells_total - one.cells_done;
             return (
               <button
                 type="button"
-                key={one.id}
+                key={person.id}
                 className="wall-school-kid card"
+                data-has-sheet="true"
+                aria-label={`${name}: ${left} left of ${one.cells_total} this week. Open schoolwork with your PIN`}
                 onClick={() => { setChosen(one.student.id); setPin(''); setProblem(null); setSheet(null); }}
               >
                 <PersonMark shape="avatar" id={one.student.id} glyph={name.slice(0, 1)} />
@@ -100,7 +106,7 @@ export function WallSchool({
                     ? 'no schoolwork this week'
                     : left === 0
                       ? <span className="all-done">all done this week!</span>
-                      : <><b>{left} left</b> of {one.cells_total} this week</>}
+                      : <><b>{left} left</b><small>of {one.cells_total} this week</small></>}
                 </span>
                 <span className="wall-school-kid-open">Tap my face to open ›</span>
               </button>
@@ -112,34 +118,23 @@ export function WallSchool({
     );
   }
 
-  const student = ordered.find(({ sheet: one }) => one.student.id === chosen);
-  const name = student?.person?.name ?? student?.sheet.student.name ?? 'your';
+  const student = ordered.find(({ person }) => person.id === chosen);
+  const name = student?.person.name ?? 'your';
 
   // ── the PIN pad ──────────────────────────────────────────────────────────
   if (!sheet) {
     return (
-      <div className="wall-school-pin card">
-        <p className="wall-school-hint">{name}’s schoolwork — enter your PIN.</p>
-        {problem ? <p role="alert" className="wall-school-problem">{problem}</p> : null}
-        <div className="wall-school-pad">
-          <p className="wall-school-pin-dots" aria-hidden="true">
-            {Array.from({ length: PIN_LENGTH }, (_, i) => (
-              <span key={i} data-filled={i < pin.length ? '' : undefined} />
-            ))}
-          </p>
-          <div className="wall-school-pad-row">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
-              <button key={digit} type="button" className="wall-school-key" disabled={busy} onClick={() => setPin((current) => (current.length < PIN_LENGTH ? current + digit : current))}>
-                {digit}
-              </button>
-            ))}
-          </div>
-          <div className="wall-school-pad-row">
-            <button type="button" className="wall-school-key wall-school-key-0" disabled={busy} onClick={() => setPin((current) => (current.length < PIN_LENGTH ? current + '0' : current))}>0</button>
-            <button type="button" className="wall-school-key wall-school-key-back" disabled={busy} onClick={() => setPin((current) => current.slice(0, -1))}>⌫</button>
-            <button type="button" className="wall-school-key wall-school-key-out" disabled={busy} onClick={() => { setChosen(null); setPin(''); setProblem(null); }}>Not me</button>
-          </div>
-        </div>
+      <div className="wall-school-pin">
+        <NumberPad
+          value={pin}
+          onChange={(next) => { setPin(next); setProblem(null); }}
+          disabled={busy}
+          heading={`${name}, your PIN`}
+          note={<span role={problem ? 'alert' : 'status'}>{busy ? 'Opening…' : problem ?? 'Four numbers open your school sheet.'}</span>}
+        />
+        <button type="button" className="wall-kit-bar-btn wall-school-pin-back" disabled={busy} onClick={() => { setChosen(null); setPin(''); setProblem(null); }}>
+          ‹ Back to School
+        </button>
       </div>
     );
   }
@@ -174,7 +169,7 @@ export function WallSchool({
         <b className="wall-school-open-name">{sheet.student.name}</b>
         <span
           className="wall-school-ring"
-          style={{ background: `conic-gradient(var(--done, #3e7d4f) ${pct}%, var(--line, #e2d9c6) 0)` }}
+          style={{ background: `conic-gradient(var(--accent-2) ${pct}%, var(--line-soft) 0)` }}
           aria-label={`${pct}% checked this week`}
         >
           <span>{pct}%</span>

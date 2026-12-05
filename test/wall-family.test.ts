@@ -9,17 +9,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { TaskItem, TasksBoard, ZoneModeView } from '../client/src/api.ts';
+import type { SchoolSheet, TaskItem, TasksBoard, ZoneModeView } from '../client/src/api.ts';
 import { TasksBoardView } from '../client/src/screens/TasksBoard.tsx';
 import { TaskStreak } from '../client/src/screens/TaskList.tsx';
 import { OpenWallList } from '../client/src/screens/TasksWall.tsx';
 import { ZoneTrack } from '../client/src/screens/ZoneMode.tsx';
 import type { WallPanel } from '../client/src/wall/contract.ts';
 import type { WallAutoView } from '../client/src/wall/views/auto-view.ts';
-import { shareWallZone, WallFamily } from '../client/src/wall/views/WallFamily.tsx';
+import { schoolRosterPeople, shareWallZone, WallFamily } from '../client/src/wall/views/WallFamily.tsx';
+import { WallSchool } from '../client/src/wall/views/WallSchool.tsx';
 import { WallViewHost } from '../client/src/wall/views/WallViewHost.tsx';
 
 const CSS = readFileSync(join(import.meta.dir, '../client/src/wall/wall-views.css'), 'utf8');
+const SCHOOL_CSS = readFileSync(join(import.meta.dir, '../client/src/wall/wall.css'), 'utf8');
 /** The declarations of the rule whose selector list is exactly `selector`. */
 function rule(selector: string): string {
   const at = CSS.indexOf(`${selector} {`);
@@ -141,6 +143,42 @@ describe('empty', () => {
     const html = renderToStaticMarkup(createElement(TasksBoardView, { board: one, onFace: () => {}, onParent: () => {}, fit: true }));
     expect(html).toContain('Alma');
     expect(html).not.toContain('No task lists today.');
+  });
+});
+
+describe('School roster and PIN on the FAMILY wall', () => {
+  const people = ['Hannah', 'Ezekiel', 'Halle', 'Toby', 'Charis', 'Chloe', 'Livia'].map((name, index) => ({ id: `kid-${index}`, name }));
+  const sheets = [
+    { id: 'sheet-halle', student: { id: 'kid-2', name: 'Halle' }, cells_total: 24, cells_done: 3 },
+    { id: 'sheet-toby', student: { id: 'kid-3', name: 'Toby' }, cells_total: 33, cells_done: 0 },
+    { id: 'sheet-charis', student: { id: 'kid-4', name: 'Charis' }, cells_total: 44, cells_done: 0 },
+    { id: 'sheet-chloe', student: { id: 'kid-5', name: 'Chloe' }, cells_total: 44, cells_done: 11 },
+    { id: 'sheet-livia', student: { id: 'kid-6', name: 'Livia' }, cells_total: 52, cells_done: 39 },
+  ] as unknown as SchoolSheet[];
+
+  test('the Tasks list is the seven-child roster, not the parent-inclusive Pensieve list', () => {
+    const tasks = { day: '2026-12-05', current_part: 'morning', lists: people.map((person) => ({ ...person, glyph: person.name.slice(0, 1), items: [] })) } as unknown as TasksBoard;
+    expect(schoolRosterPeople(tasks, sheets)).toEqual(people);
+    expect(schoolRosterPeople({ ...tasks, lists: [] }, sheets).map((person) => person.name)).toEqual(['Halle', 'Toby', 'Charis', 'Chloe', 'Livia']);
+  });
+
+  test('seven School cards use the Tasks 4×2 roster shape; students without sheets get a non-interactive status card', () => {
+    const html = renderToStaticMarkup(createElement(WallSchool, { people, sheets }));
+    expect(html).toContain('data-wall-columns="4"');
+    expect(html).toContain('data-wall-rows="2"');
+    expect(html.match(/data-has-sheet="true"/g)).toHaveLength(5);
+    expect(html.match(/data-has-sheet="false"/g)).toHaveLength(2);
+    expect(html.match(/No school sheet available/g)).toHaveLength(2);
+    expect(html.match(/Tap my face to open/g)).toHaveLength(5);
+    for (const selector of ['.wall-school-kids[data-wall-columns="4"]', '.wall-school-kids[data-wall-rows="3"]']) expect(SCHOOL_CSS).toContain(selector);
+  });
+
+  test('School PIN input reuses the shared Tasks NumberPad and its separate back action', () => {
+    const source = readFileSync(join(import.meta.dir, '../client/src/wall/views/WallSchool.tsx'), 'utf8');
+    expect(source).toContain("import { NumberPad } from '../kit/NumberPad.tsx';");
+    expect(source).toContain('<NumberPad');
+    expect(source).toContain('‹ Back to School');
+    expect(source).not.toContain('wall-school-key');
   });
 });
 

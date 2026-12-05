@@ -9,7 +9,7 @@
  * aside (ISC-85), as the old page's `.is-zone` did.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { formatStudiedToday, type PanelProgress } from '../../api.ts';
+import { formatStudiedToday, type PanelProgress, type SchoolSheet, type TasksBoard } from '../../api.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { TasksWall } from '../../screens/TasksWall.tsx';
 import { TellyPanelSection } from '../../screens/Panel.tsx';
@@ -32,6 +32,17 @@ export const FAMILY_PAGES: readonly WallPage[] = [
 let shellZone: WallAutoView | null = null;
 export function shareWallZone(auto: WallAutoView | null): void { shellZone = auto; }
 const noShell = () => () => {};
+
+type WallStudent = { id: string; name: string };
+
+/** The Tasks board is the child roster (the broader Pensieve list also includes parents). */
+export function schoolRosterPeople(tasks: TasksBoard | null | undefined, sheets: readonly SchoolSheet[]): WallStudent[] {
+  const children = tasks?.lists.map(({ id, name }) => ({ id, name })) ?? [];
+  if (children.length) return children;
+  const byStudent = new Map<string, WallStudent>();
+  for (const { student } of sheets) byStudent.set(student.id, { id: student.id, name: student.name });
+  return [...byStudent.values()];
+}
 
 /** That reader as TasksWall takes one; null where no shell runs (a render outside the wall), and TasksWall reads for itself. */
 function useWallZone() {
@@ -112,7 +123,7 @@ export function WallFamily({
         ) : <p className="wall-pane-empty">No task lists are on the wall today.</p>}
       </div>
       <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
-        <WallSchool sheets={blocks.school?.sheets ?? []} people={blocks.pensieve?.people?.map((person) => ({ id: person.id, name: person.name })) ?? []} />
+        <WallSchool sheets={blocks.school?.sheets ?? []} people={schoolRosterPeople(blocks.tasks, blocks.school?.sheets ?? [])} />
       </div>
     </div>
   );
