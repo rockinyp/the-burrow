@@ -263,10 +263,10 @@ export function WallDay({ panel, onMemories }: { panel: WallPanel; onMemories?: 
           : <p className="wall-pane-empty">The calendar is not on the wall today.</p>}
       </WallFit>
       <div className="wall-day-middle">
-        <WallFit className="wall-day-photos" label="The Pensieve">
+        <WallFit className="wall-day-photos" label="Memories">
           {blocks.pensieve ? <PensieveWallSection block={blocks.pensieve} index={turn} now={now} onOpen={onMemories} />
             // A block for today with no photos says so in its own words; a block the wall does not hold (withheld, not read yet) is not that.
-            : <p className="wall-pane-empty">The Pensieve is not on the wall today.</p>}
+            : <p className="wall-pane-empty">Memories are not on the wall today.</p>}
         </WallFit>
         <WallFit className="wall-day-bread" label="Today's Bread">
           {blocks.devotions ? <BreadPanelSection bread={blocks.devotions} />

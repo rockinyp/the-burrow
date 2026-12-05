@@ -92,7 +92,7 @@ describe('another day', () => {
     const day = renderToStaticMarkup(createElement(WallViewHost, { view: 'day', panel: shown, reload: async () => {}, onHome: () => {}, focusPerson: null }));
     expect(day).toContain('The calendar is not on the wall today.');
     // Withheld, the photos are said to be not on the wall, as the calendar and the Bread say it; never that there are none.
-    expect(day).toContain('The Pensieve is not on the wall today.');
+    expect(day).toContain('Memories are not on the wall today.');
     expect(day).not.toContain('No photos');
     expect(day).not.toContain('<img');
     expect(day).not.toContain('data-photo-open');
@@ -105,7 +105,7 @@ describe('another day', () => {
     const none = { ...SATURDAY_PANEL, blocks: { pensieve: { status: 'ok', asOf: '2026-11-21T09:40:00Z', slides: [] } } } as unknown as WallPanel;
     const day = renderToStaticMarkup(createElement(WallViewHost, { view: 'day', panel: none, reload: async () => {}, onHome: () => {}, focusPerson: null }));
     expect(day).toContain('No photos from this day yet.');
-    expect(day).not.toContain('The Pensieve is not on the wall today.');
+    expect(day).not.toContain('Memories are not on the wall today.');
   });
 
   test('another day: the same house day passes whole, up to 11:59 PM in the house', () => {
