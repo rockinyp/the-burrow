@@ -114,8 +114,8 @@ function restorePensieve(db: DB, files: readonly ExportFile[], people: RestorePe
 
 export const pensieve: BurrowModule = {
   id: 'pensieve',
-  title: 'Pensieve',
-  nav: { label: 'Pensieve', glyph: '🌀', href: '/pensieve', order: 77 },
+  title: 'Memories',
+  nav: { label: 'Memories', glyph: '🌀', href: '/pensieve', order: 77 },
   migrations: [
     { name: 'pensieve/001_schema.sql', sql: readFileSync(join(import.meta.dir, 'schema.sql'), 'utf8') },
     ...laneList(faces, faces.MIGRATIONS),

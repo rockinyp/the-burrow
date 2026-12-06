@@ -49,12 +49,16 @@ export function navigation(
   viewer?: { admin?: boolean; family?: boolean; scopes?: string[] },
 ) {
   const scopes = viewer?.scopes;
-  const visibleModules = scopes
+  // Hidden, not removed (Tim, 2026-12-06): these doors are out of the menu; the
+  // modules stay registered, so deleting an id here brings a door back.
+  const NAV_HIDDEN: readonly string[] = ['scriptorium', 'owlery', 'thanks'];
+  const visibleModules = (scopes
     ? mods.filter(
         (module) =>
           scopes.includes('*') || scopes.includes(`${module.id}:read`),
       )
-    : mods;
+    : mods
+  ).filter((module) => !NAV_HIDDEN.includes(module.id));
   return [
     { label: 'Home', glyph: '🏠', href: '/', order: 10 },
     ...visibleModules.filter(m => !m.parentsOnly || viewer?.admin === true).map((m) => m.nav),
@@ -63,7 +67,7 @@ export function navigation(
       : [{ label: 'Family', glyph: '🃏', href: '/family', order: 90 }]),
     ...(viewer?.admin
       ? [
-          { label: 'The kitchen wall', glyph: '🖼', href: '/wall-settings', order: 79, adminOnly: true },
+          { label: 'Panel Settings', glyph: '🖼', href: '/wall-settings', order: 79, adminOnly: true },
           { label: 'Keeper', glyph: '🗝', href: '/admin', order: 95 },
         ]
       : []),

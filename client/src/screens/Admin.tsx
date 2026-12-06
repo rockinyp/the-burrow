@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   api,
   formatStudiedToday,
@@ -19,21 +19,24 @@ import {
   type CopyworkRep,
   type DayLoad,
   type Deck,
+  type GroceryState,
   type LadderPassage,
+  type SchoolSheet,
   type SchedulerPrefs,
   type ScopeOption,
   waitingLine,
 } from '../api.ts';
 import { afterSave, edited, editedField, readSince, saveLanded, shown, shownFields, type Edit, type FieldEdits } from '../draft.ts';
 import { kept } from '../kept.ts';
-import { Masthead, plural } from '../ui.tsx';
+import { plural } from '../ui.tsx';
 import { Icon } from '../icons.tsx';
 import { GuidedSettings } from '../GuidedSettings.tsx';
 import { KeeperMapArea } from './KeeperMap.tsx';
 import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { MusicKeeperArea } from './Music.tsx';
+import './admin.css';
 
-type AdminView = 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
+type AdminView = 'people' | 'memory' | 'map' | 'tasks' | 'school' | 'grocery' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
   name: string;
   username: string;
@@ -56,14 +59,21 @@ type PendingBulk = { action: AdminBulkAction; deck?: string };
 export type GuestModuleOption = { id: string; label: string };
 
 const AREAS: { id: AdminView; label: string; note: string }[] = [
+  { id: 'map', label: 'House Controls', note: 'garage · gate · devices' },
+  { id: 'tasks', label: 'Tasks', note: 'chores & family lists' },
+  { id: 'school', label: 'School', note: 'weekly sheets' },
+  { id: 'grocery', label: 'Groceries & Kroger', note: 'list · picks · store' },
+  { id: 'music', label: 'Music', note: 'playlists & speakers' },
   { id: 'people', label: 'People & secrets', note: 'who lives here' },
-  { id: 'memory', label: 'The Remembrall', note: 'schedules & shelves' },
-  { id: 'map', label: 'The Map', note: 'rooms & live marks' },
-  { id: 'music', label: 'Music', note: 'home speakers' },
-  { id: 'tasks', label: 'Tasks', note: 'family lists and habits' },
   { id: 'stats', label: 'Family activity', note: 'counts & recent work' },
-  { id: 'history', label: 'Sessions & the log', note: 'devices & changes' },
+  { id: 'history', label: 'Sessions & the log', note: 'devices · changes · Bob' },
   { id: 'keys', label: 'Agent keys', note: 'careful access' },
+];
+/* Hidden, not removed (Tim, 2026-12-06): the Remembrall area is out of the menu; its
+ * component stays compiled, so re-adding `{ id: 'memory', … }` above brings it back. */
+const AREA_GROUPS: readonly { title: string; ids: readonly AdminView[] }[] = [
+  { title: 'Daily', ids: ['map', 'tasks', 'school', 'grocery'] },
+  { title: 'Manage', ids: ['music', 'people', 'stats', 'history', 'keys'] },
 ];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -73,7 +83,7 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
  */
 export function adminViewFromHash(hash: string): AdminView {
   const id = hash.replace(/^#/, '');
-  return AREAS.some((area) => area.id === id) ? (id as AdminView) : 'people';
+  return AREAS.some((area) => area.id === id) ? (id as AdminView) : 'map';
 }
 
 export function visibleScopeOptions(options: readonly ScopeOption[]): ScopeOption[] {
@@ -330,53 +340,266 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
   const [view, setView] = useState<AdminView>(() =>
     adminViewFromHash(typeof window === 'undefined' ? '' : window.location.hash),
   );
-  const areasRef = useRef<HTMLElement>(null);
+  const [menu, setMenu] = useState(false);
+  const current = AREAS.find((area) => area.id === view);
 
+  // The menu closes on Escape like a sheet; the areas never move, so nothing else changes.
   useEffect(() => {
-    const strip = areasRef.current;
-    const tile = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!strip || !tile || strip.scrollWidth <= strip.clientWidth) return;
-    const rail = strip.getBoundingClientRect();
-    const selected = tile.getBoundingClientRect();
-    const left = rail.left + strip.clientLeft;
-    const right = left + strip.clientWidth;
-    if (selected.left < left) strip.scrollLeft += selected.left - left;
-    else if (selected.right > right) strip.scrollLeft += selected.right - right;
-  }, [view]);
+    if (!menu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
 
   return (
     <main className="touch wide ad-page">
-      <Masthead title="The Keeper's Desk" sub="run the family without opening a shell" />
-      <p style={{ margin: '0 0 var(--sp-3)' }}>
-        <a className="cta quiet" href="/wall-settings">The kitchen wall</a>
-      </p>
-      <nav ref={areasRef} className="ad-areas" aria-label="Keeper's Desk areas">
-        {AREAS.map((area) => (
+      <header className="ad-topbar">
+        <span className="ad-topbar-title">{current?.label ?? 'Admin'}</span>
+        <span className="ad-topbar-tools">
+          <a className="cta quiet" href="/wall-settings">Panel Settings</a>
           <button
-            className="ad-area"
+            className="ad-burger"
             type="button"
-            key={area.id}
-            data-area={area.id}
-            aria-pressed={view === area.id}
-            onClick={() => setView(area.id)}
+            aria-expanded={menu}
+            aria-controls="ad-drawer"
+            aria-label={menu ? 'Close the menu' : 'Open the menu'}
+            onClick={() => setMenu((open) => !open)}
           >
-            <span>{area.label}</span>
-            <small>{area.note}</small>
+            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
           </button>
+        </span>
+      </header>
+      <div
+        className={menu ? 'ad-scrim on' : 'ad-scrim'}
+        aria-hidden="true"
+        onClick={() => setMenu(false)}
+      ></div>
+      <nav
+        id="ad-drawer"
+        className={menu ? 'ad-drawer on' : 'ad-drawer'}
+        aria-label="Admin areas"
+        aria-hidden={!menu}
+      >
+        <p className="wordmark">Schmoyer <span className="drop">HQ</span></p>
+        {AREA_GROUPS.map((group) => (
+          <Fragment key={group.title}>
+            <p className="ad-drawer-sect">{group.title}</p>
+            {group.ids.flatMap((id) => AREAS.filter((area) => area.id === id)).map((area) => (
+              <button
+                className={view === area.id ? 'on' : ''}
+                type="button"
+                key={area.id}
+                aria-pressed={view === area.id}
+                onClick={() => {
+                  setView(area.id);
+                  setMenu(false);
+                }}
+              >
+                <span>{area.label}</span>
+                <small>{area.note}</small>
+              </button>
+            ))}
+          </Fragment>
         ))}
+        <p className="ad-drawer-sect">Panel</p>
+        <a href="/wall-settings">Panel Settings</a>
       </nav>
 
       <div className="ad-work">
         <div hidden={view !== 'people'}><PeopleArea /></div>
+        {/* Hidden, not removed: the Remembrall area is one AREAS row away (see the note above). */}
         <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div>
         <div hidden={view !== 'map'}><KeeperMapArea /></div>
         <div hidden={view !== 'music'}><MusicKeeperArea /></div>
         <div hidden={view !== 'tasks'}><TasksKeeperArea /></div>
+        <div hidden={view !== 'school'}><SchoolArea /></div>
+        <div hidden={view !== 'grocery'}><GroceryArea /></div>
         <div hidden={view !== 'stats'}><ActivityStatsArea /></div>
         <div hidden={view !== 'history'}><SessionsLogArea /></div>
         <div hidden={view !== 'keys'}><AgentKeysArea /></div>
       </div>
     </main>
+  );
+}
+
+/** "Week of <Month D>" — the same line the wall's School pane carries, from the sheet's stored week_of. */
+export function schoolWeekLabel(week: string): string {
+  const date = new Date(`${week}T12:00:00.000`);
+  return Number.isNaN(date.getTime()) ? week : `Week of ${date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
+}
+
+/**
+ * The School area (Tim, 2026-12-06): every kid's current-week sheet, read straight
+ * from the same school API the portal screen uses, with the wall's check-offs
+ * answered here too. Seeding still comes from the weekly XLSX dropped in Hermes —
+ * a week anyone has checked refuses re-import by design, and nothing here rebuilds one.
+ */
+function SchoolArea() {
+  const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null);
+  const [sheets, setSheets] = useState<Map<string, SchoolSheet | null>>(new Map());
+  const [week, setWeek] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function loadSheet(student: string): Promise<void> {
+    return api.schoolSheet(student)
+      .then((result) => {
+        setSheets((current) => new Map(current).set(student, result.sheet));
+        setWeek(result.sheet?.week_of ?? result.week_of ?? null);
+      })
+      .catch((error: unknown) => setNotice(message(error)));
+  }
+
+  useEffect(() => {
+    // The family's names, read from the login-free panel block (names only), as the portal School screen does.
+    fetch('/api/panel')
+      .then((res) => res.json() as Promise<{ blocks?: { pensieve?: { people?: { id: string; name: string }[] } } }>)
+      .then((panel) => {
+        const list = (panel.blocks?.pensieve?.people ?? []).map((person) => ({ id: person.id, name: person.name }));
+        setPeople(list);
+        void Promise.all(list.map((person) => loadSheet(person.id)));
+      })
+      .catch(() => setPeople([]));
+  }, []);
+
+  function toggle(student: string, cell: { id: string; done: boolean }): void {
+    if (pending !== null) return;
+    setPending(cell.id);
+    setNotice(null);
+    (cell.done ? api.schoolUncheck(cell.id) : api.schoolCheck(cell.id))
+      .then(() => loadSheet(student))
+      .catch((error: unknown) => setNotice(message(error)))
+      .finally(() => setPending(null));
+  }
+
+  const roster = (people ?? []).flatMap((person) => {
+    const sheet = sheets.get(person.id);
+    return sheet ? [{ person, sheet }] : [];
+  });
+  const openSheet = open !== null ? sheets.get(open) ?? null : null;
+
+  return (
+    <section className="ad-section" aria-labelledby="ad-school-heading">
+      <div className="ad-section-head">
+        <div>
+          <p className="label">School</p>
+          <h1 id="ad-school-heading">{week ? schoolWeekLabel(week) : 'This week\u2019s sheets'}</h1>
+        </div>
+      </div>
+      {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
+
+      <div className="card ad-card ad-roster">
+        <p className="label">This week&rsquo;s sheets</p>
+        {roster.length === 0 ? <p className="meta ad-roster-empty">No sheets for this week yet.</p> : null}
+        {roster.map(({ person, sheet }) => {
+          const left = sheet.cells_total - sheet.cells_done;
+          return (
+            <button
+              className="ad-person"
+              type="button"
+              key={person.id}
+              aria-pressed={open === person.id}
+              onClick={() => setOpen((current) => current === person.id ? null : person.id)}
+            >
+              <span className="ad-person-copy">
+                <strong>{person.name}</strong>
+                <small>
+                  {sheet.grade_label ? `${sheet.grade_label} · ` : ''}
+                  {left === 0 ? 'everything done' : plural(left, 'item')} of {plural(sheet.cells_total, 'cell')} left
+                </small>
+              </span>
+              <span className="ad-state" aria-hidden="true">{open === person.id ? 'open' : '\u203a'}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {open !== null && openSheet ? (
+        <article className="card ad-card ad-school-sheet">
+          <p className="ad-school-back">
+            <button className="btn btn-quiet" type="button" onClick={() => setOpen(null)}>&#8249; All sheets</button>
+          </p>
+          <div className="ad-card-title">
+            <div>
+              <p className="label">{schoolWeekLabel(openSheet.week_of)}</p>
+              <h2>{openSheet.student.name}{openSheet.grade_label ? <span className="meta"> · {openSheet.grade_label}</span> : null}</h2>
+            </div>
+          </div>
+          {openSheet.items.map((item) => (
+            <div className="ad-school-subject" key={item.id}>
+              <h3>{item.subject}</h3>
+              <div className="ad-school-cells">
+                {item.cells.map((cell) => (
+                  <button
+                    className={cell.done ? 'ad-school-cell done' : 'ad-school-cell'}
+                    type="button"
+                    key={cell.id}
+                    disabled={pending !== null}
+                    onClick={() => toggle(openSheet.student.id, cell)}
+                  >
+                    {cell.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {openSheet.items.length === 0 ? <p className="meta">Nothing on this sheet.</p> : null}
+          <p className="meta">Tap a cell to check it off or put it back — the panel sheet follows.</p>
+        </article>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * The Groceries area (Tim, 2026-12-06): the week's list as the wall's Groceries
+ * page holds it. Adds and take-outs stay on the wall (and through Bob); the
+ * remembered picks and the store picker land with the Kroger server lane.
+ */
+function GroceryArea() {
+  const [state, setState] = useState<GroceryState | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.groceryState()
+      .then(setState)
+      .catch((error: unknown) => setNotice(message(error)));
+  }, []);
+
+  return (
+    <section className="ad-section" aria-labelledby="ad-grocery-heading">
+      <div className="ad-section-head">
+        <div>
+          <p className="label">Groceries & Kroger</p>
+          <h1 id="ad-grocery-heading">This week&rsquo;s list</h1>
+        </div>
+      </div>
+      {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
+
+      <div className="card ad-card">
+        <p className="label">As it stands on the wall</p>
+        {state === null ? <p className="meta">Opening the list…</p> : null}
+        {state?.items.length === 0 ? <p className="meta">Nothing has been added this week.</p> : null}
+        <ul className="ad-grocery-list">
+          {state?.items.map((item) => (
+            <li key={item.id}>
+              <strong>{item.name}</strong>
+              <small>
+                {item.added_by_name} · {ageAgo(item.created_at)}
+                {item.requesters.length > 1 ? ` · ${item.requesters.length} asked` : ''}
+              </small>
+            </li>
+          ))}
+        </ul>
+        <p className="meta">
+          Adds and take-outs happen on the panel&rsquo;s Groceries page; the remembered picks and
+          the store picker arrive with the Kroger lane.
+        </p>
+      </div>
+    </section>
   );
 }
 

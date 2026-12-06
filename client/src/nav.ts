@@ -12,9 +12,10 @@ import type { IconName } from './icons.tsx';
  */
 export const NAV_GROUPS: readonly { id: string; title: string | null; hrefs: readonly string[] }[] = [
   { id: 'today', title: null, hrefs: ['/'] },
-  { id: 'scripture', title: 'Scripture & memory', hrefs: ['/remembrall'] },
+  // Hidden, not removed (Tim, 2026-12-06): '/remembrall', '/owlery' and '/thanks' are out
+  // of the menu; the doors still exist server-side, so re-adding an href brings one back.
   { id: 'house', title: 'The house', hrefs: ['/calendar', '/map', '/music', '/tasks', '/grocery', '/wall-settings'] },
-  { id: 'together', title: 'Together', hrefs: ['/owlery', '/pensieve', '/thanks', '/school', '/family'] },
+  { id: 'together', title: 'Together', hrefs: ['/pensieve', '/school', '/family'] },
 ];
 
 /** The Keeper's door hangs at the foot, apart from the family's places. */
@@ -71,12 +72,12 @@ export function navLabel(item: Pick<NavItem, 'href' | 'label'>): string {
 /**
  * THE PHONE BAR: four places and More — five slots.
  */
-export const MOBILE_PINNED_HREFS = ['/', '/remembrall', '/tasks', '/owlery'] as const;
+export const MOBILE_PINNED_HREFS = ['/', '/tasks', '/grocery', '/calendar'] as const;
 
 /** One short word each, so no label is cut short on a 320px phone. */
 export const BAR_LABELS: Record<(typeof MOBILE_PINNED_HREFS)[number], string> = {
   '/': 'Today',
-  '/remembrall': 'Anki',
   '/tasks': 'Tasks',
-  '/owlery': 'Letters',
+  '/grocery': 'List',
+  '/calendar': 'Cal',
 };

@@ -1,0 +1,150 @@
+/*
+  The admin drawer shell (Tim, 2026-12-06): the phone-first Schmoyer HQ admin.
+  A sticky top bar carries the current area and the menu; a drawer slides from
+  the left over a scrim, grouped Daily / Manage / Panel. The old area strip
+  (`.ad-areas`) stays defined in app.css, unused, so restoring it is a revert.
+  Colours all come from the ground/card tokens; only transform and opacity
+  transition (theming rule in tokens.css).
+*/
+
+.ad-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 calc(var(--page-gutter) * -1) var(--sp-4);
+  padding: 10px var(--page-gutter) 12px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+}
+.ad-topbar-title {
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--on-bg);
+  letter-spacing: .04em;
+}
+.ad-topbar-tools { display: flex; align-items: center; gap: 10px; }
+.ad-topbar-tools .cta.quiet { padding: 8px 12px; font-size: 14px; }
+
+.ad-burger {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  background: transparent;
+  border: 1px solid var(--on-bg-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ad-burger i { display: block; width: 20px; height: 2px; background: var(--on-bg-2); border-radius: 2px; }
+
+.ad-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 46, 44, .6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+.ad-scrim.on { opacity: 1; pointer-events: auto; }
+
+.ad-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  width: min(300px, 84vw);
+  padding: 14px var(--sp-3) 30px;
+  background: var(--bg-2);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  transform: translateX(-100%);
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+.ad-drawer.on { transform: none; }
+.ad-drawer .wordmark { font-size: 24px; margin: 6px 4px 14px; color: var(--on-bg); }
+.ad-drawer-sect {
+  margin: 18px 4px 6px;
+  font-size: var(--type-caption);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--on-bg-3);
+}
+.ad-drawer button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: var(--tap-target);
+  margin: 2px 0;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ad-drawer button span { font-family: var(--display); font-size: 16px; color: var(--on-bg-2); }
+.ad-drawer button small {
+  color: var(--on-bg-3);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.ad-drawer button.on { background: var(--surface); }
+.ad-drawer button.on span { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; }
+.ad-drawer button.on small { color: var(--ink-2); }
+.ad-drawer > a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  margin: 2px 0;
+  padding: 8px 10px;
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--on-bg-2);
+  text-decoration: none;
+}
+
+/* ── The School area ── */
+.ad-school-sheet .ad-school-back { margin: 0 0 var(--sp-2); }
+.ad-school-subject h3 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--ink);
+}
+.ad-school-cells { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-school-cell {
+  min-height: var(--tap-target);
+  min-width: 64px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ad-school-cell.done {
+  background: rgba(15, 76, 74, .12);
+  color: var(--accent-2);
+  text-decoration: line-through;
+  border-color: transparent;
+}
+
+/* ── The Groceries area ── */
+.ad-grocery-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ad-grocery-list li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--surface-3); }
+.ad-grocery-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ad-grocery-list strong { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--ink); }
+.ad-grocery-list small { color: var(--ink-2); font-size: var(--type-meta); }
