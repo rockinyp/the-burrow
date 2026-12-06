@@ -71,9 +71,10 @@
 }
 .house-drawing { width: 100%; height: 100%; }
 
-/* THE GARAGE'S DOOR, at the real door's own speed (Tim's clock, 2026-12-05):
-   5 s of warning blinks (twice a second, the opener's own lamp), then the
-   dark opening rolls up — or down — over 7 s. The gate cross-fades. */
+/* THE GARAGE'S DOOR, at the real door's own speed (Tim's clock, 2026-12-05;
+   re-tuned 2026-12-06): 6 s of warning blinks (twice a second, the opener's
+   own lamp), then the dark opening rolls up — or down — over 13 s — 19 s
+   wall-to-wall. The gate cross-fades. */
 .house-door-open > rect {
   transform-box: fill-box;
   transform-origin: center bottom;
@@ -81,21 +82,21 @@
 }
 .house-door-open.is-open > rect { transform: scaleY(1); }
 /* Opening: the closed door blinks its warning, then the opening grows. */
-.house-door-shut.is-warning { animation: house-door-warn 500ms linear 10; }
-.house-door-open.is-opening > rect { animation: house-door-roll-open 15s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards; }
+.house-door-shut.is-warning { animation: house-door-warn 500ms linear 12; }
+.house-door-open.is-opening > rect { animation: house-door-roll-open 19s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards; }
 /* Closing: the open doorway blinks its warning, then the opening shrinks. */
 .house-door-open.is-closing > rect {
   transform: scaleY(1);
   animation:
-    house-door-roll-close 15s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards,
-    house-door-warn 500ms linear 10;
+    house-door-roll-close 19s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards,
+    house-door-warn 500ms linear 12;
 }
 @keyframes house-door-roll-open {
-  0%, 33.3333% { transform: scaleY(0); }
+  0%, 31.57895% { transform: scaleY(0); }
   100% { transform: scaleY(1); }
 }
 @keyframes house-door-roll-close {
-  0%, 33.3333% { transform: scaleY(1); }
+  0%, 31.57895% { transform: scaleY(1); }
   100% { transform: scaleY(0); }
 }
 @keyframes house-door-warn {
