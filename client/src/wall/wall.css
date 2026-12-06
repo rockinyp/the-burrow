@@ -538,8 +538,12 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 
 .wall-school-kid-none {
   margin: auto 0;
-  font-size: 22px;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
 
 .wall-school-kid-open {
@@ -573,7 +577,11 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   gap: 16px;
 }
 
-.wall-school-pin-back { min-width: 64px; min-height: 64px; }
+/* The PIN card is the Tasks pin card (TaskPin.tsx): cream `card tasks-pin`
+ * frame, the 96px face at its top, the pad, and a quiet back button. The
+ * School pane has no .tasks-wall-hosted ancestor, so the wall-width rule
+ * tasks-wall-list.css scopes to that board is restated here. */
+.wall-school-pin .card.tasks-pin { width: min(880px, 100%); overflow: clip; }
 
 /* the open sheet: fills the pane, subjects in TWO columns so nothing scrolls off */
 .wall-school-open {

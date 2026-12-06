@@ -202,7 +202,11 @@ describe('School roster and PIN on the FAMILY wall', () => {
     const source = readFileSync(join(import.meta.dir, '../client/src/wall/views/WallSchool.tsx'), 'utf8');
     expect(source).toContain("import { NumberPad } from '../kit/NumberPad.tsx';");
     expect(source).toContain('<NumberPad');
-    expect(source).toContain('‹ Back to School');
+    // The PIN card is the Tasks pin card: cream card, the 96px face on top, a quiet back button.
+    expect(source).toContain('"card tasks-pin tasks-pin-card"');
+    expect(source).toContain('tasks-pin-glyph');
+    expect(source).toContain('size={96}');
+    expect(source).toContain('Back to the board');
     expect(source).not.toContain('wall-school-key');
   });
 });

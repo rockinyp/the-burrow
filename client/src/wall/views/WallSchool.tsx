@@ -158,16 +158,19 @@ export function WallSchool({
   if (!sheet) {
     return (
       <div className="wall-school-pin">
-        <NumberPad
-          value={pin}
-          onChange={(next) => { setPin(next); setProblem(null); }}
-          disabled={busy}
-          heading={`${name}, your PIN`}
-          note={<span role={problem ? 'alert' : 'status'}>{busy ? 'Opening…' : problem ?? 'Four numbers open your school sheet.'}</span>}
-        />
-        <button type="button" className="wall-kit-bar-btn wall-school-pin-back" disabled={busy} onClick={() => { setChosen(null); setPin(''); setProblem(null); }}>
-          ‹ Back to School
-        </button>
+        <section className="card tasks-pin tasks-pin-card">
+          <span className="tasks-pin-glyph" aria-hidden="true"><TaskPersonMark id={chosen ?? ''} name={name} size={96} /></span>
+          <NumberPad
+            value={pin}
+            onChange={(next) => { setPin(next); setProblem(null); }}
+            disabled={busy}
+            heading={`${name}, your PIN`}
+            note={<span role={problem ? 'alert' : 'status'}>{busy ? 'Opening…' : problem ?? 'Four numbers open your school sheet.'}</span>}
+          />
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => { setChosen(null); setPin(''); setProblem(null); }}>
+            Back to the board
+          </button>
+        </section>
       </div>
     );
   }
