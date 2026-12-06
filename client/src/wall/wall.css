@@ -495,7 +495,52 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 
 .wall-school-kid-count small { display: block; font-size: 14px; }
 .wall-school-kid-count .all-done { font-size: 26px; font-weight: 700; color: var(--accent-2); }
-.wall-school-kid-count.no-sheet { white-space: normal; line-height: 1.2; }
+
+/* The sample rows are the Tasks `.tasks-board-items` / `.tasks-board-row` look:
+ * unchecked box, subject, muted cell labels. */
+.wall-school-kid-items {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  gap: var(--sp-1);
+}
+
+.wall-school-kid-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.wall-school-kid-item .tasks-box { width: 34px; height: 34px; flex: none; }
+
+.wall-school-kid-item-subject {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.wall-school-kid-item-cells {
+  flex: none;
+  max-width: 55%;
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.wall-school-kid-none {
+  margin: auto 0;
+  font-size: 22px;
+  color: var(--ink-2);
+}
 
 .wall-school-kid-open {
   margin-top: auto;

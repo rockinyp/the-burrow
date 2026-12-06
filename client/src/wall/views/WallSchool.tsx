@@ -20,6 +20,20 @@ import { PIN_LENGTH } from '../kit/keys.ts';
 
 type WallPerson = { id: string; name: string };
 
+/** The school a student still has left, in the Tasks board row shape: up to
+ *  four subjects with unchecked cells, each with its next few cell labels. */
+function schoolSample(sheet: SchoolSheet): { id: string; subject: string; labels: string }[] {
+  const rows: { id: string; subject: string; labels: string }[] = [];
+  for (const item of sheet.items ?? []) {
+    const undone = item.cells.filter((cell) => !cell.done);
+    if (!undone.length) continue;
+    const labels = undone.slice(0, 3).map((cell) => cell.label).join(' ');
+    rows.push({ id: item.id, subject: item.subject, labels: labels + (undone.length > 3 ? ' …' : '') });
+    if (rows.length >= 4) return rows;
+  }
+  return rows;
+}
+
 export function WallSchool({
   sheets,
   people,
@@ -83,16 +97,19 @@ export function WallSchool({
             const name = person.name;
             if (!one) {
               return (
-                <div className="card wall-school-kid" data-has-sheet="false" role="group" aria-label={`${name}: no school sheet available`} key={person.id}>
+                <div className="card wall-school-kid" data-has-sheet="false" role="group" aria-label={`${name}: nothing on your list today`} key={person.id}>
                   <span className="wall-school-kid-head">
                     <TaskPersonMark id={person.id} name={name} size={56} />
                     <span className="wall-school-kid-name">{name}</span>
-                    <span className="wall-school-kid-count no-sheet">No school sheet available</span>
+                  </span>
+                  <span className="wall-school-kid-items">
+                    <span className="wall-school-kid-none">Nothing on your list today.</span>
                   </span>
                 </div>
               );
             }
             const left = one.cells_total - one.cells_done;
+            const sample = schoolSample(one);
             return (
               <button
                 type="button"
@@ -112,6 +129,17 @@ export function WallSchool({
                         ? <span className="all-done">all done this week!</span>
                         : <><b>{left} left</b><small>of {one.cells_total} this week</small></>}
                   </span>
+                </span>
+                <span className="wall-school-kid-items">
+                  {sample.length
+                    ? sample.map((row) => (
+                      <span className="wall-school-kid-item" key={row.id}>
+                        <span className="tasks-box" aria-hidden="true" />
+                        <span className="wall-school-kid-item-subject">{row.subject}</span>
+                        <small className="wall-school-kid-item-cells">{row.labels}</small>
+                      </span>
+                    ))
+                    : <span className="wall-school-kid-none">Nothing on your list today.</span>}
                 </span>
                 <span className="wall-school-kid-open">Tap my face to open ›</span>
               </button>

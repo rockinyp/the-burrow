@@ -148,12 +148,30 @@ describe('empty', () => {
 
 describe('School roster and PIN on the FAMILY wall', () => {
   const people = ['Hannah', 'Ezekiel', 'Halle', 'Toby', 'Charis', 'Chloe', 'Livia'].map((name, index) => ({ id: `kid-${index}`, name }));
+  /** One cell per label; `o` = done, `x` = left, so a subject's school reads at a glance. */
+  const cells = (marks: string, subject: string) => marks.split('').map((done, slot) => ({
+    id: `${subject}-${slot}`, slot, label: `${subject.slice(0, 1).toUpperCase()}${slot + 1}`, done: done === 'o', done_at: done === 'o' ? '2026-12-05T10:00:00Z' : null, done_by: null,
+  }));
   const sheets = [
-    { id: 'sheet-halle', student: { id: 'kid-2', name: 'Halle' }, cells_total: 24, cells_done: 3 },
-    { id: 'sheet-toby', student: { id: 'kid-3', name: 'Toby' }, cells_total: 33, cells_done: 0 },
-    { id: 'sheet-charis', student: { id: 'kid-4', name: 'Charis' }, cells_total: 44, cells_done: 0 },
-    { id: 'sheet-chloe', student: { id: 'kid-5', name: 'Chloe' }, cells_total: 44, cells_done: 11 },
-    { id: 'sheet-livia', student: { id: 'kid-6', name: 'Livia' }, cells_total: 52, cells_done: 39 },
+    { id: 'sheet-halle', student: { id: 'kid-2', name: 'Halle' }, cells_total: 24, cells_done: 3, items: [
+      { id: 'h-math', subject: 'Math', goal: null, this_week: null, cells: cells('ooxxxxxx', 'Math') },
+      { id: 'h-lang', subject: 'Language', goal: null, this_week: null, cells: cells('xxxxxxxx', 'Language') },
+    ] },
+    { id: 'sheet-toby', student: { id: 'kid-3', name: 'Toby' }, cells_total: 33, cells_done: 0, items: [
+      { id: 't-math', subject: 'Math', goal: null, this_week: null, cells: cells('xxxxxxxx', 'Math') },
+      { id: 't-health', subject: 'Health', goal: null, this_week: null, cells: cells('xxxxxxxx', 'Health') },
+    ] },
+    { id: 'sheet-charis', student: { id: 'kid-4', name: 'Charis' }, cells_total: 44, cells_done: 0, items: [
+      { id: 'c-math', subject: 'Math', goal: null, this_week: null, cells: cells('xxxxxxxx', 'Math') },
+    ] },
+    { id: 'sheet-chloe', student: { id: 'kid-5', name: 'Chloe' }, cells_total: 44, cells_done: 11, items: [
+      { id: 'ch-spelling', subject: 'Spelling', goal: null, this_week: null, cells: cells('oooooooooo', 'Spelling') },
+      { id: 'ch-math', subject: 'Math', goal: null, this_week: null, cells: cells('xxxxxxxx', 'Math') },
+    ] },
+    { id: 'sheet-livia', student: { id: 'kid-6', name: 'Livia' }, cells_total: 52, cells_done: 39, items: [
+      { id: 'l-music', subject: 'Music', goal: null, this_week: null, cells: cells('ooooooooooo', 'Music') },
+      { id: 'l-math', subject: 'Math', goal: null, this_week: null, cells: cells('xxxxxxx', 'Math') },
+    ] },
   ] as unknown as SchoolSheet[];
 
   test('the Tasks list is the seven-child roster, not the parent-inclusive Pensieve list', () => {
@@ -168,8 +186,15 @@ describe('School roster and PIN on the FAMILY wall', () => {
     expect(html).toContain('data-wall-rows="2"');
     expect(html.match(/data-has-sheet="true"/g)).toHaveLength(5);
     expect(html.match(/data-has-sheet="false"/g)).toHaveLength(2);
-    expect(html.match(/No school sheet available/g)).toHaveLength(2);
+    expect(html.match(/Nothing on your list today./g)).toHaveLength(2);
     expect(html.match(/Tap my face to open/g)).toHaveLength(5);
+    // The sample rows are the school each student has LEFT, in the Tasks row shape:
+    // unchecked box, subject, muted cell labels — done subjects never appear.
+    expect(html.match(/wall-school-kid-item\b(?!\-)/g)).toHaveLength(7);
+    expect(html).toContain('>Math<');
+    expect(html).toContain('M1 M2 M3');
+    expect(html).not.toContain('>Spelling<');
+    expect(html).not.toContain('>Music<');
     for (const selector of ['.wall-school-kids[data-wall-columns="4"]', '.wall-school-kids[data-wall-rows="3"]']) expect(SCHOOL_CSS).toContain(selector);
   });
 
