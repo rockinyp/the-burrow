@@ -23,12 +23,13 @@
   grid-template-columns: 1.4fr 1fr;
   height: 86%;
 }
-/* The garage and the gate keep their own height and sit centered in the
-   stage — neither stretched to the edges nor clinging to the top
-   (Tim, 2026-12-06). */
+/* The garage and the gate: one pair, both cards the same height, the pair
+   centered in the stage — neither clinging to the top nor stretching to
+   the edges (Tim, 2026-12-06). */
 .house-controls-grid {
-  align-items: center;
-  height: auto;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  height: 72%;
 }
 
 /* The card: a printed surface, the wall's shadow. */
@@ -211,35 +212,47 @@
 .house-row small { font-size: 18px; color: var(--ink-2); }
 .house-empty { font-size: 22px; color: var(--ink-2); font-style: italic; }
 
-/* BOB, as the front page carries him: the round orb, the slow pulse. */
-.house-bob-btn {
-  margin-top: 18px;
-  min-height: 140px;
+/* ASK BOB, as the dock's own door (Tim, 2026-12-06): the button is Pat's;
+   this page only gives it room — the orb's halo breathes past the circle,
+   so nothing clips it. */
+.house-bob-card .wall-pat-button {
+  overflow: visible;
+  min-height: 190px;
+  margin-top: 14px;
+  padding: 22px 26px;
+  flex: 1 1 auto;
+}
+/* The face strip: who's talking. Tap a face and the wall remembers it, so
+   Bob's adds carry the asker's name. */
+.house-faces {
   display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.house-face {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 26px;
-  padding: 0 32px;
-  text-align: left;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  background-color: var(--accent);
-  color: var(--surface);
+  gap: 4px;
+  width: 84px;
+  padding: 10px 6px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--line-soft);
+  background: var(--surface-2);
   font: inherit;
-  box-shadow: 3px 3px 0 rgba(12, 44, 42, .35);
-  animation: house-bob-pulse 3.2s ease-in-out infinite;
 }
-@keyframes house-bob-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(246, 201, 90, 0), 3px 3px 0 rgba(12, 44, 42, .35); }
-  50% { box-shadow: 0 0 0 10px rgba(246, 201, 90, .22), 3px 3px 0 rgba(12, 44, 42, .35); }
+.house-face span { font-size: 34px; line-height: 1; }
+.house-face small { font-size: 15px; color: var(--ink-2); }
+.house-face.is-speaking {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.house-bob-orb {
-  width: 96px; height: 96px; flex: 0 0 auto;
-  border-radius: 999px;
-  display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #fff8dc, #f6c95a 55%, var(--gold));
-  border: 3px solid var(--surface);
-  color: var(--accent);
+.house-face.is-speaking small { color: var(--accent); font-weight: 600; }
+.house-speaking {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 18px;
+  color: var(--ink-2);
 }
-.house-bob-orb svg { width: 44px; height: 60px; }
-.house-bob-t1 { display: block; font-size: 28px; letter-spacing: .06em; }
-.house-bob-t2 { display: block; font-size: 18px; margin-top: 4px; font-style: italic; opacity: .85; }

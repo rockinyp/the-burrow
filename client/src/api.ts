@@ -1746,6 +1746,10 @@ export type GroceryPanelBlock = {
 export type GroceryPanelState = {
   needs: number;
   items: GroceryPanelItem[];
+  /** The house's people, for the wall's face strip. */
+  people?: { id: string; name: string; glyph: string }[];
+  /** The wall's remembered speaker: who last tapped their face. */
+  speaker?: string;
 };
 export type GroceryItem = {
   id: string;

@@ -139,13 +139,34 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
   );
 }
 
-export function BobCard() {
+export function BobCard({ people, speaker, onSpeaker }: {
+  people?: readonly { id: string; name: string; glyph: string }[];
+  speaker?: string;
+  onSpeaker: (name: string) => void;
+}) {
   const { state, toggle } = usePatButton();
   // The same door the dock carries — round orb, slow pulse, her status line —
   // wearing the groceries page's own word: Ask Bob (Tim, 2026-12-06).
   return (
     <section className="house-card house-bob-card" aria-label="Ask Bob">
       <h2>Ask Bob</h2>
+      <div className="house-faces" aria-label="Who's talking">
+        {(people ?? []).map((person) => (
+          <button type="button" key={person.id}
+            className={`house-face${speaker === person.name ? ' is-speaking' : ''}`}
+            aria-pressed={speaker === person.name}
+            aria-label={`${person.name} is talking`}
+            onClick={() => { onSpeaker(person.name); }}>
+            <span aria-hidden="true">{person.glyph}</span>
+            <small>{person.name}</small>
+          </button>
+        ))}
+      </div>
+      <p className="house-speaking">
+        {speaker
+          ? <>Talking to Bob as <strong>{speaker}</strong>.</>
+          : <>Tap a face so Bob knows who&rsquo;s asking.</>}
+      </p>
       <PatButtonView state={state} onTap={toggle} label="Ask Bob" />
     </section>
   );
@@ -228,6 +249,17 @@ export function WallHousePages({ panel, reload, onHome }: {
     readGrocery();
   };
 
+  // Who's talking: the wall remembers the last tapped face, and Bob's lane
+  // reads it so his adds carry the asker's name (Tim, 2026-12-06).
+  const setSpeaker = async (name: string) => {
+    await fetch('/api/panel/m/grocery/speaker', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    }).catch(() => {});
+    readGrocery();
+  };
+
   const tapGarage = async () => {
     if (busy || !garage) return;
     // The tap names where the door is headed before the house can: the
@@ -252,7 +284,8 @@ export function WallHousePages({ panel, reload, onHome }: {
         <div className="house-groceries-grid">
           <GroceryListCard items={grocery?.items ?? []} removed={removed}
             onRemove={(id) => { void removeItem(id); }} onClear={() => { void clearList(); }} clearing={clearing} />
-          <BobCard />
+          <BobCard people={grocery?.people} speaker={grocery?.speaker}
+            onSpeaker={(name) => { void setSpeaker(name); }} />
         </div>
       </div>
       <div className="wall-view-body wall-house-body" hidden={page !== 'controls'}>

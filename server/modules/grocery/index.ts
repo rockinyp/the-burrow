@@ -223,9 +223,41 @@ function panelItems(db: DB): GroceryPanelItem[] {
   return rows;
 }
 
+/** The house's people, for the wall's face strip (glyph = their mark). */
+type WallPerson = { id: string; name: string; glyph: string };
+
+function wallPeople(db: DB): WallPerson[] {
+  return db
+    .query<WallPerson, []>(
+      `SELECT id, name, glyph FROM users
+        WHERE disabled_at IS NULL ORDER BY sort, id`,
+    )
+    .all();
+}
+
+/** The wall's remembered speaker: who last tapped their face. */
+function readSpeaker(db: DB): string {
+  return (
+    db.query<{ who: string }, []>(`SELECT who FROM grocery_speaker WHERE id = 'speaker'`).get()?.who ??
+    'Bob (voice)'
+  );
+}
+
+function writeSpeaker(db: DB, who: string): void {
+  db.query(
+    `INSERT INTO grocery_speaker (id, who, at) VALUES ('speaker', ?, ?)
+       ON CONFLICT (id) DO UPDATE SET who = excluded.who, at = excluded.at`,
+  ).run(who, now());
+}
+
 function panelState(db: DB) {
   const items = panelItems(db);
-  return { needs: items.length, items };
+  return {
+    needs: items.length,
+    items,
+    people: wallPeople(db),
+    speaker: readSpeaker(db),
+  };
 }
 
 function panelItem(db: DB, id: string): GroceryPanelItem {
@@ -256,6 +288,20 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
+  }
+
+  // Who's talking (Tim, 2026-12-06): the wall remembers the last tapped face,
+  // Bob's lane reads it so his adds carry the asker's name.
+  if (ctx.method === 'GET' && ctx.subPath === '/speaker') {
+    return json({ speaker: readSpeaker(ctx.db) });
+  }
+  if (ctx.method === 'POST' && ctx.subPath === '/speaker') {
+    const body = await panelBody(ctx);
+    const who = whoName(body.name ?? body.who);
+    if (!who) throw badRequest('say who is talking');
+    writeSpeaker(ctx.db, who);
+    auditPanel(ctx.db, 'grocery.panel.speaker', 'speaker', { who });
+    return json({ ok: true, speaker: who });
   }
 
   // The recipe sheet's one read (recipe.ts): the recipe AnyList's meal plan
@@ -517,6 +563,10 @@ export const grocery: BurrowModule = {
     {
       name: 'grocery/006_wall_image.sql',
       sql: readFileSync(join(import.meta.dir, '006_wall_image.sql'), 'utf8'),
+    },
+    {
+      name: 'grocery/007_speaker.sql',
+      sql: readFileSync(join(import.meta.dir, '007_speaker.sql'), 'utf8'),
     },
   ],
   routes: [
