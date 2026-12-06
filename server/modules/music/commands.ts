@@ -7,7 +7,7 @@ import { badRequest, HttpError } from '../../lib/http.ts';
 import type { Ctx } from '../../module.ts';
 import { musicItem, roomId, ROOM_NAMES, type MusicItem } from './store.ts';
 import { roomState, pairedMusicPlayers } from './state.ts';
-import { musicArtwork, normalizeMusicId } from '../../lib/music-identity.ts';
+import { musicArtwork, musicIdType, normalizeMusicId } from '../../lib/music-identity.ts';
 import { normalizeLine } from '../../lib/text.ts';
 
 type QueueItem = { queue_item_id: string; name: string; media_item?: { name?: string; uri?: string; image?: string; artists?: { name?: string }[] }; item?: MusicItem | null };
@@ -38,7 +38,7 @@ export async function readQueue(client: HomeAssistantClient, room: string, signa
     const uri = item.media_item?.uri;
     const id = normalizeMusicId(uri);
     const name = normalizeLine(String(item.media_item?.name ?? item.name ?? '')).slice(0, 200);
-    const song: MusicItem | null = id?.startsWith('spotify:track:') && name ? { id, type: 'track', title: name, subtitle: normalizeLine(item.media_item?.artists?.map(a => a.name ?? '').join(', ') ?? '').slice(0, 200), art: musicArtwork(item.media_item?.image) } : null;
+    const song: MusicItem | null = musicIdType(id) === 'track' && id && name ? { id, type: 'track', title: name, subtitle: normalizeLine(item.media_item?.artists?.map(a => a.name ?? '').join(', ') ?? '').slice(0, 200), art: musicArtwork(item.media_item?.image) } : null;
     return { queue_item_id: item.queue_item_id.slice(0, 200), name: normalizeLine(String(item.name ?? '')).slice(0, 200), media_item: { name, ...(id ? { uri: id } : {}) }, item: song };
   };
   return { source: 'ma', items: q.items, current_index: q.current_index, current_item: q.current_item ? safeItem(q.current_item) : null, next_item: q.next_item ? safeItem(q.next_item) : null, shuffle_enabled: q.shuffle_enabled === true, repeat_mode: ['off', 'all', 'one'].includes(q.repeat_mode) ? q.repeat_mode : 'off' };

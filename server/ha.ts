@@ -152,8 +152,6 @@ const ALLOWED_SERVICES = new Map<string, ReadonlySet<string>>([
   ['script', new Set(['turn_on'])],
   ['automation', new Set(['trigger'])],
   ['remote', new Set(['send_command'])],
-  // Schmoyer HQ fork: the garage's Aladdin Connect cover (the wall's Controls page).
-  ['cover', new Set(['open_cover', 'close_cover', 'stop_cover', 'toggle'])],
 ]);
 
 function validServiceData(
@@ -585,6 +583,10 @@ export class HomeAssistantClient {
       }
       const pairs = new Map<string, string>();
       for (const id of MUSIC_SONOS_SPEAKERS) {
+        // A room entity that IS a Music Assistant entity (e.g. a Chromecast
+        // puck exposed through the MA integration) pairs to itself.
+        const self = entities.find(e => e.entity_id === id && e.platform === 'music_assistant');
+        if (self) { pairs.set(id, self.entity_id); continue; }
         const room = entities.find(e => e.entity_id === id && e.platform === 'sonos');
         const rings = identifiers.get(room?.device_id) ?? [];
         const candidates = entities.filter(e => e.platform === 'music_assistant' && /^media_player\.[a-z0-9_]+$/.test(e.entity_id) && (identifiers.get(e.device_id) ?? []).some(r => rings.includes(r)));

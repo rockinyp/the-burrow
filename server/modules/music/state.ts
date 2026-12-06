@@ -7,12 +7,12 @@ import type { DB } from '../../db.ts';
 import { HttpError } from '../../lib/http.ts';
 import { sha256 } from '../../lib/ids.ts';
 import { ROOM_NAMES, targetRoom } from './store.ts';
-import { normalizeMusicId } from '../../lib/music-identity.ts';
+import { musicIdType, normalizeMusicId } from '../../lib/music-identity.ts';
 import { normalizeLine } from '../../lib/text.ts';
 
 export function roomState(client: HomeAssistantClient | undefined, id: string, player: string | null = client?.knownMusicPlayer(id) ?? null) {
   const s = client?.getState(id); const a = s?.attributes ?? {};
-  const offline = !s || !client?.getSync().fresh || ['unavailable', 'unknown', 'off'].includes(s.state);
+  const offline = !s || !client?.getSync().fresh || ['unavailable', 'unknown'].includes(s.state) || s.state === 'off' && !player;
   const tv = typeof a.source === 'string' && /^(tv|line.in)$/i.test(a.source);
   const state = offline ? 'Offline' : tv ? 'TV audio' : s.state === 'playing' ? 'Playing' : s.state === 'paused' ? 'Paused' : 'Idle';
   const symbol = { Offline: '⊘', 'TV audio': '▣', Playing: '▥', Paused: 'Ⅱ', Idle: '○' }[state];
@@ -22,7 +22,7 @@ export function roomState(client: HomeAssistantClient | undefined, id: string, p
   const duration = typeof a.media_duration === 'number' ? a.media_duration : 0;
   const ma = player ? client?.getState(player)?.attributes : null;
   const currentId = ma?.media_title === a.media_title ? normalizeMusicId(ma?.media_content_id) : null;
-  const item = currentId?.startsWith('spotify:track:') && typeof a.media_title === 'string' && a.media_title.trim()
+  const item = musicIdType(currentId) === 'track' && typeof a.media_title === 'string' && a.media_title.trim()
     ? { id: currentId, type: 'track' as const, title: normalizeLine(a.media_title).slice(0, 200), subtitle: normalizeLine(typeof a.media_artist === 'string' ? a.media_artist : '').slice(0, 200), art: null } : null;
   return { id, name: ROOM_NAMES[id], player, state, symbol, playable: !offline && !!player,
     reason: offline ? "Not answering · check it's plugged in" : !player ? 'Not set up for music yet · ask a parent.' : null,
