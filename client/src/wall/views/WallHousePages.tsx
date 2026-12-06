@@ -109,7 +109,9 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
   return (
     <section className="house-card house-groceries" aria-label="This week's cart">
       <h2>This Week&rsquo;s Cart</h2>
-      <div className="house-list">
+      {/* Rows shrink as the list grows (Tim, 2026-12-06): the list never
+          scrolls — a long week makes smaller rows, not a taller card. */}
+      <div className={`house-list${items.length > 18 ? ' is-huge' : items.length > 12 ? ' is-lots' : items.length > 6 ? ' is-many' : ''}`}>
         {items.length === 0
           ? <p className="house-empty">Nothing has been asked for yet this week. Say it to Bob and it lands here.</p>
           : items.map((item) => {
@@ -127,58 +129,85 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
                   {item.name}{item.qty_note ? <small> · {item.qty_note}</small> : null}
                 </span>
                 <span className="house-row-right">
+                  {/* The asker's face alone carries who asked (Tim, 2026-12-06);
+                      the name is noise next to a face the family knows. */}
                   <span className="house-who">
-                    <span className="house-who-face" aria-hidden="true">
+                    <span className="house-who-face" aria-label={asker?.name ?? item.who ?? 'someone'} role="img">
                       {asker?.face
                         ? <img src={asker.face} alt="" loading="lazy" />
                         : (item.who ?? '?').slice(0, 1).toLocaleUpperCase('en-US')}
                     </span>
                     <span className="house-who-words">
-                      {isRemoved
-                        ? 'take it out of the Kroger app'
-                        : [asker?.name ?? item.who ?? 'someone', when].filter(Boolean).join(' · ')}
+                      {isRemoved ? 'take it out of the Kroger app' : when}
                     </span>
                   </span>
                   {!isRemoved && (
-                    confirming === item.id ? (
-                      <span className="house-remove-confirm" role="alertdialog"
-                        aria-label={`Remove ${item.name} from the list?`}>
-                        <span className="house-remove-ask">Remove this item from the list?</span>
-                        <span className="house-remove-sub">
-                          It&rsquo;s already been added to the Kroger cart, so remove it only if it&rsquo;s
-                          already been purchased or removed from the Kroger cart.
-                        </span>
-                        <span className="house-remove-buttons">
-                          <button type="button" className="house-remove-yes"
-                            aria-label={`Confirm removing ${item.name}`}
-                            onClick={() => { setConfirming(null); onRemove(item.id); }}>
-                            Yes, remove it
-                          </button>
-                          <button type="button" className="house-remove-no"
-                            onClick={() => { setConfirming(null); }}>
-                            Keep it
-                          </button>
-                        </span>
-                      </span>
-                    ) : (
-                      <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
-                        onClick={() => { setConfirming(item.id); }}>✕</button>
-                    )
+                    <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
+                      onClick={() => { setConfirming(item.id); setConfirmClear(false); }}>✕</button>
                   )}
                 </span>
               </div>
             );
           })}
       </div>
-      {items.length > 0 && (
-        confirmClear
-          ? <div className="house-clear-confirm">
-              <span>Clear the whole list?</span>
-              <button type="button" className="house-clear-yes" disabled={clearing}
-                onClick={() => { setConfirmClear(false); onClear(); }}>Yes, clear it</button>
-              <button type="button" className="house-clear-no" onClick={() => setConfirmClear(false)}>Not yet</button>
+      {/* The ✕ asks first, as a pop-over over the list (Tim, 2026-12-06): the
+          product's own picture rides along so the asker confirms the right box,
+          and the rows stay as tall as they were. */}
+      {confirming && (() => {
+        const item = items.find((i) => i.id === confirming);
+        if (!item) return null;
+        return (
+          <div className="house-pop" role="alertdialog" aria-label={`Remove ${item.name} from the list?`}>
+            <div className="house-pop-box">
+              {item.image
+                ? <img className="house-pop-image" src={item.image} alt="" />
+                : <span className="house-pop-image house-jar" aria-hidden="true">▣</span>}
+              <p className="house-pop-name">{item.name}{item.qty_note ? ` · ${item.qty_note}` : ''}</p>
+              <p className="house-pop-ask">Remove this item from the list?</p>
+              <p className="house-pop-sub">
+                It&rsquo;s already been added to the Kroger cart, so remove it only if it&rsquo;s
+                already been purchased or removed from the Kroger cart.
+              </p>
+              <div className="house-pop-buttons">
+                <button type="button" className="house-remove-yes"
+                  onClick={() => { const id = confirming; setConfirming(null); onRemove(id); }}>
+                  Yes, remove it
+                </button>
+                <button type="button" className="house-remove-no"
+                  onClick={() => { setConfirming(null); }}>
+                  Keep it
+                </button>
+              </div>
             </div>
-          : <button type="button" className="house-clear" onClick={() => setConfirmClear(true)}>Clear the list</button>
+          </div>
+        );
+      })()}
+      {items.length > 0 && (
+        /* Clearing is the same ask, said for the whole list (Tim, 2026-12-06). */
+        confirmClear ? (
+          <div className="house-pop" role="alertdialog" aria-label="Clear the whole list?">
+            <div className="house-pop-box">
+              <p className="house-pop-ask">Clear the whole list?</p>
+              <p className="house-pop-sub">
+                Every item here is already in the Kroger cart, so clear the list only
+                if the week&rsquo;s cart has been purchased or emptied in the Kroger app.
+              </p>
+              <div className="house-pop-buttons">
+                <button type="button" className="house-remove-yes" disabled={clearing}
+                  onClick={() => { setConfirmClear(false); onClear(); }}>
+                  Yes, clear the list
+                </button>
+                <button type="button" className="house-remove-no"
+                  onClick={() => { setConfirmClear(false); }}>
+                  Keep the list
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="house-clear"
+            onClick={() => { setConfirming(null); setConfirmClear(true); }}>Clear the list</button>
+        )
       )}
     </section>
   );

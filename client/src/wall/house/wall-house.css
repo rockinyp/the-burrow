@@ -132,7 +132,40 @@
 }
 
 /* GROCERIES */
-.house-list { flex: 1; min-height: 0; overflow: clip; margin-top: 14px; }
+/* The list never scrolls (Tim, 2026-12-06): rows shrink as the week grows. */
+.house-list {
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.house-list.is-many { gap: 6px; }
+.house-list.is-many .house-row { padding: 5px 10px; gap: 10px; }
+.house-list.is-many .house-item { font-size: 18px; }
+.house-list.is-many .house-item small { font-size: 14px; }
+.house-list.is-many .house-who-words { font-size: 13px; }
+.house-list.is-many .house-who-face { width: 30px; height: 30px; font-size: 15px; }
+.house-list.is-many .house-item-image { width: 36px; height: 36px; }
+.house-list.is-many .house-remove { width: 34px; height: 34px; font-size: 17px; }
+.house-list.is-lots { gap: 3px; }
+.house-list.is-lots .house-row { padding: 3px 8px; }
+.house-list.is-lots .house-item { font-size: 15px; }
+.house-list.is-lots .house-item small { font-size: 12px; }
+.house-list.is-lots .house-who-words { font-size: 11px; }
+.house-list.is-lots .house-who-face { width: 22px; height: 22px; font-size: 11px; }
+.house-list.is-lots .house-item-image { width: 26px; height: 26px; }
+.house-list.is-lots .house-remove { width: 26px; height: 26px; font-size: 13px; }
+.house-list.is-huge { gap: 2px; }
+.house-list.is-huge .house-row { padding: 2px 6px; }
+.house-list.is-huge .house-item { font-size: 13px; }
+.house-list.is-huge .house-item small { font-size: 11px; }
+.house-list.is-huge .house-who-words { font-size: 10px; }
+.house-list.is-huge .house-who-face { width: 18px; height: 18px; font-size: 9px; border-width: 1px; }
+.house-list.is-huge .house-item-image { width: 20px; height: 20px; }
+.house-list.is-huge .house-remove { width: 22px; height: 22px; font-size: 11px; border-width: 1px; }
 .house-row {
   display: flex;
   align-items: center;
@@ -209,29 +242,49 @@
   font-size: 22px;
   line-height: 1;
 }
-/* The ✕ asks first: a small sheet beside the asker's spot, the warning in
-   words, and a plain yes/no (Tim, 2026-12-06). */
-.house-remove-confirm {
-  flex: 0 0 auto;
+/* The ✕ asks first, as a pop-over over the list (Tim, 2026-12-06): the
+   product's own picture rides along so the asker confirms the right box,
+   the rows keep their height, and the card never scrolls. */
+.house-groceries { position: relative; }
+.house-pop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--shade-2, rgba(0, 0, 0, .55)) 55%, transparent);
+}
+.house-pop-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 340px;
-  padding: 12px 16px;
-  border: 2px solid var(--accent);
-  border-radius: 10px;
+  align-items: center;
+  gap: 8px;
+  max-width: 440px;
+  padding: 20px 26px;
+  border: 2.5px solid var(--accent);
+  border-radius: 14px;
   background: var(--surface);
-  box-shadow: 6px 6px 0 var(--wall-shade-2, rgba(0, 0, 0, .45));
-  text-align: left;
+  box-shadow: 8px 8px 0 var(--wall-shade-2, rgba(0, 0, 0, .45));
+  text-align: center;
 }
-.house-remove-ask { font-size: 18px; font-weight: 600; color: var(--ink); }
-.house-remove-sub { font-size: 15px; color: var(--ink-2); }
-.house-remove-buttons { display: flex; gap: 10px; margin-top: 4px; }
-.house-remove-buttons button {
+.house-pop-image {
+  width: 96px; height: 96px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40px;
+}
+.house-pop-name { font-size: 19px; font-weight: 600; color: var(--ink); }
+.house-pop-ask { font-size: 21px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+.house-pop-sub { font-size: 15.5px; color: var(--ink-2); }
+.house-pop-buttons { display: flex; gap: 12px; margin-top: 8px; }
+.house-pop-buttons button {
   font: inherit;
-  font-size: 16px;
-  min-height: 42px;
-  padding: 0 18px;
+  font-size: 17px;
+  min-height: 48px;
+  padding: 0 22px;
   border-radius: 8px;
 }
 .house-remove-yes { border: 2px solid var(--accent); background: var(--accent); color: var(--surface); }
@@ -267,21 +320,6 @@
   color: var(--ink, #1c2a29);
   font: inherit; font-size: 20px;
 }
-.house-clear-confirm {
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 20px;
-}
-.house-clear-confirm button {
-  min-height: 52px; padding: 0 22px;
-  border-radius: 8px;
-  border: 2px solid var(--accent, #8e2b2b);
-  font: inherit; font-size: 19px;
-}
-.house-clear-yes { background: var(--accent, #8e2b2b); color: var(--surface, #f8f0de); }
-.house-clear-no { background: transparent; color: var(--ink, #1c2a29); border-color: var(--line-soft, #d9c48f); }
 .house-row:last-child { border-bottom: none; }
 .house-jar {
   width: 44px; height: 44px;
