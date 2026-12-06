@@ -36,14 +36,15 @@ export function GarageDrawing({ phase = 'closed' }: { phase?: DoorPhase }) {
         <circle cx="72" cy="252" r="3.5" strokeWidth="2.5" fill="var(--surface-3, #e6d5b2)" />
         {/* the stone gable bay */}
         <rect x="104" y="140" width="200" height="140" rx="2" strokeWidth="5" fill="var(--surface-2, #f0e4c9)" />
-        {/* the left door, shut — the dark opening grows over it as it rolls inside */}
-        <g className="house-door-shut">
+        {/* the left door, shut — it blinks its warning, then the dark opening
+            grows over it as the door rolls inside */}
+        <g className={`house-door-shut${phase === 'opening' ? ' is-warning' : ''}`}>
           <rect x="124" y="172" width="160" height="108" rx="2" strokeWidth="4.5" fill="var(--surface, #f8f0de)" />
           <path d="M130 200 h148 M130 228 h148 M130 256 h148" strokeWidth="3" />
           <rect x="142" y="178" width="42" height="16" rx="2" strokeWidth="2.5" fill="var(--surface-3, #e6d5b2)" />
           <rect x="222" y="178" width="42" height="16" rx="2" strokeWidth="2.5" fill="var(--surface-3, #e6d5b2)" />
         </g>
-        <g className={`house-door-open${openish ? ' is-open' : ''}`}>
+        <g className={`house-door-open${phase === 'open' ? ' is-open' : phase === 'opening' ? ' is-opening' : phase === 'closing' ? ' is-closing' : ''}`}>
           <rect x="124" y="172" width="160" height="108" rx="2" strokeWidth="4.5" fill="var(--bg-2, #0a302e)" />
         </g>
         {/* the brick wall, cropped just past the right door */}
