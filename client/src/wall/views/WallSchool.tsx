@@ -97,7 +97,14 @@ export function WallSchool({
             const name = person.name;
             if (!one) {
               return (
-                <div className="card wall-school-kid" data-has-sheet="false" role="group" aria-label={`${name}: nothing on your list today`} key={person.id}>
+                <button
+                  type="button"
+                  key={person.id}
+                  className="card wall-school-kid"
+                  data-has-sheet="false"
+                  aria-label={`${name}: nothing on your list today. Open your schoolwork with your PIN`}
+                  onClick={() => { setChosen(person.id); setPin(''); setProblem(null); setSheet(null); }}
+                >
                   <span className="wall-school-kid-head">
                     <TaskPersonMark id={person.id} name={name} size={56} />
                     <span className="wall-school-kid-name">{name}</span>
@@ -105,7 +112,8 @@ export function WallSchool({
                   <span className="wall-school-kid-items">
                     <span className="wall-school-kid-none">Nothing on your list today.</span>
                   </span>
-                </div>
+                  <span className="wall-school-kid-open">Tap my face to open ›</span>
+                </button>
               );
             }
             const left = one.cells_total - one.cells_done;

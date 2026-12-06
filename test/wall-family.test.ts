@@ -187,7 +187,8 @@ describe('School roster and PIN on the FAMILY wall', () => {
     expect(html.match(/data-has-sheet="true"/g)).toHaveLength(5);
     expect(html.match(/data-has-sheet="false"/g)).toHaveLength(2);
     expect(html.match(/Nothing on your list today./g)).toHaveLength(2);
-    expect(html.match(/Tap my face to open/g)).toHaveLength(5);
+    // Every card shows the tap line, even without a sheet — like the Tasks board.
+    expect(html.match(/Tap my face to open/g)).toHaveLength(7);
     // The sample rows are the school each student has LEFT, in the Tasks row shape:
     // unchecked box, subject, muted cell labels — done subjects never appear.
     expect(html.match(/wall-school-kid-item\b(?!\-)/g)).toHaveLength(7);
