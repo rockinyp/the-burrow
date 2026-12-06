@@ -162,7 +162,6 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
               {item.image
                 ? <img className="house-pop-image" src={item.image} alt="" />
                 : <span className="house-pop-image house-jar" aria-hidden="true">▣</span>}
-              <p className="house-pop-name">{item.name}{item.qty_note ? ` · ${item.qty_note}` : ''}</p>
               <p className="house-pop-ask">Remove this item from the list?</p>
               <p className="house-pop-sub">
                 It&rsquo;s already been added to the Kroger cart, so remove it only if it&rsquo;s
