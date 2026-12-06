@@ -1,4 +1,6 @@
 import type { DB } from './db.ts';
+import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { audit, type AuditRow } from './audit.ts';
 import {
   FAMILY_ONLY_MODULES,
@@ -463,6 +465,48 @@ function illuminatorSettings(db: DB, actor: Actor) {
  * The Keeper's Desk core surface. The app performs the one admin gate before
  * dispatch; each mutation still owns its audit row here.
  */
+// ── kroger-bob file lane (Tim, 2026-12-06) ──────────────────────────────────────
+// The Mini-side helper's learning store, bind-mounted into the container. The
+// helper keeps ALL Kroger API custody; these touch its two plain files only.
+const KROGER_BOB_DIR = process.env.BURROW_KROGER_BOB_DIR ?? '/app/var/kroger-bob';
+
+function krogerFile(name: string): string {
+  return join(KROGER_BOB_DIR, name);
+}
+
+function readJson(file: string): unknown {
+  try {
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Same on-disk shape the helper writes (indent 1), via tmp+rename so a concurrent helper read never sees half a file. */
+function writeJsonAtomic(file: string, value: unknown): void {
+  const tmp = `${file}.tmp-${Date.now()}`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 1)}\n`);
+  renameSync(tmp, file);
+}
+
+function krogerState(): { available: boolean; picks: Record<string, unknown>; store: { locationId?: string } | null } {
+  const prefs = readJson(krogerFile('prefs.json'));
+  const store = readJson(krogerFile('store.json'));
+  return {
+    available: existsSync(krogerFile('prefs.json')),
+    picks: prefs !== null && typeof prefs === 'object' ? prefs as Record<string, unknown> : {},
+    store: store !== null && typeof store === 'object' ? store as { locationId?: string } : null,
+  };
+}
+
+function krogerWrite(mutate: (prefs: Record<string, unknown>) => void): ReturnType<typeof krogerState> {
+  const file = krogerFile('prefs.json');
+  const prefs = (readJson(file) ?? {}) as Record<string, unknown>;
+  mutate(prefs);
+  writeJsonAtomic(file, prefs);
+  return krogerState();
+}
+
 export async function handleAdmin(
   db: DB,
   actor: Actor,
@@ -487,6 +531,74 @@ export async function handleAdmin(
       page: rawPage === null ? undefined : Number(rawPage),
       limit: rawLimit === null ? undefined : Number(rawLimit),
     });
+  }
+
+  // ── Bob's wall conversations (Tim, 2026-12-06) ──────────────────────────────
+  // A snapshot pushed into ./var by the Studio-side exporter (Hermes cron, plus a
+  // manual "refresh Bob's history" ask). Read-only here; nothing in the burrow
+  // can reach the Studio's session store.
+  if (sub === '/bob-history' && req.method === 'GET') {
+    const file = join(process.env.BURROW_VAR_DIR ?? '/app/var', 'bob-history.json');
+    if (!existsSync(file)) return { updated_at: null, turns: [] };
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8')) as { updated_at?: unknown; turns?: unknown };
+      const mtime = statSync(file).mtime.toISOString();
+      return {
+        updated_at: typeof parsed.updated_at === 'string' ? parsed.updated_at : mtime,
+        turns: Array.isArray(parsed.turns) ? parsed.turns : [],
+      };
+    } catch {
+      return { updated_at: null, turns: [] };
+    }
+  }
+
+  // ── Kroger remembered picks + store (Tim, 2026-12-06) ────────────────────────
+  // The kroger-bob helper's files, bind-mounted read/write. The helper stays the
+  // SOLE Kroger token spender: these routes touch prefs.json and store.json only,
+  // never access.json, and make no Kroger API calls.
+  if (sub === '/kroger' && req.method === 'GET') {
+    return krogerState();
+  }
+
+  if (sub === '/kroger/picks' && req.method === 'POST') {
+    const input = await body<Record<string, unknown>>();
+    const name = typeof input?.name === 'string' ? input.name.trim().toLowerCase() : '';
+    const upc = typeof input?.upc === 'string' ? input.upc.trim() : '';
+    const description = typeof input?.description === 'string' ? input.description.trim() : '';
+    const qty = Number(input?.qty ?? 1);
+    if (!name) throw badRequest('say the plain name the family uses');
+    if (!/^\d{6,14}$/.test(upc)) throw badRequest('a Kroger UPC is 6–14 digits (from the product page)');
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) throw badRequest('how many, 1–99');
+    const entry: Record<string, unknown> = { upc, brand: '', qty, updated: new Date().toISOString().slice(0, 10) };
+    if (description) entry.description = description;
+    const state = krogerWrite((prefs) => { (prefs as Record<string, unknown>)[name] = entry; });
+    audit(db, actor, 'admin.kroger.pick.save', name, { upc, qty });
+    return state;
+  }
+
+  const pickRoute = matchPath('/kroger/picks/:name/forget', sub);
+  if (pickRoute && req.method === 'POST') {
+    const name = (pickRoute.name ?? '').toLowerCase();
+    let removed = false;
+    const state = krogerWrite((prefs) => {
+      const key = Object.keys(prefs).find((existing) => existing.toLowerCase() === name);
+      if (key !== undefined) {
+        removed = true;
+        delete (prefs as Record<string, unknown>)[key];
+      }
+    });
+    if (!removed) throw notFound('no remembered pick by that name');
+    audit(db, actor, 'admin.kroger.pick.forget', name, {});
+    return state;
+  }
+
+  if (sub === '/kroger/store' && req.method === 'POST') {
+    const input = await body<Record<string, unknown>>();
+    const locationId = typeof input?.location_id === 'string' ? input.location_id.trim() : '';
+    if (!/^\d{4,8}$/.test(locationId)) throw badRequest('a store locationId is digits (Kroger store details page)');
+    writeJsonAtomic(krogerFile('store.json'), { locationId });
+    audit(db, actor, 'admin.kroger.store.set', locationId, {});
+    return krogerState();
   }
 
   if (sub === '/people' && req.method === 'GET') {

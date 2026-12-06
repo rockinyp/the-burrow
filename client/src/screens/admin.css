@@ -148,3 +148,28 @@
 .ad-grocery-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .ad-grocery-list strong { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--ink); }
 .ad-grocery-list small { color: var(--ink-2); font-size: var(--type-meta); }
+
+/* ── The Groceries picks + store cards ── */
+.ad-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--surface-3);
+}
+.ad-pick-row:last-of-type { border-bottom: 0; }
+.ad-pick-row .grow { flex: 1; min-width: 0; }
+.ad-pick-row strong { display: block; font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--ink); }
+.ad-pick-row small { color: var(--ink-2); font-size: var(--type-meta); }
+
+/* ── Bob's conversation card ── */
+.ad-bob-list { display: grid; gap: 12px; }
+.ad-bob-turn { display: grid; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid var(--surface-3); }
+.ad-bob-turn:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.ad-bob-turn p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.ad-bob-turn .ad-bob-who {
+  font-family: var(--display);
+  color: var(--accent-ink);
+  margin-right: 4px;
+}
+.ad-bob-turn small { color: var(--ink-2); font-size: var(--type-meta); }

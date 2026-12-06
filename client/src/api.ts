@@ -2222,6 +2222,23 @@ export type SchoolSheet = {
   progress: number;
 };
 
+// ── Bob's wall history + Kroger picks/store (admin) — THE SHARED CONTRACT ──
+export type BobHistoryTurn = { id: string; at: string; prompt: string; reply: string };
+export type BobHistory = { updated_at: string | null; turns: BobHistoryTurn[] };
+export type KrogerPickEntry = {
+  upc: string;
+  brand?: string;
+  description?: string;
+  qty?: number;
+  updated?: string;
+  image?: string;
+};
+export type KrogerAdminState = {
+  available: boolean;
+  picks: Record<string, KrogerPickEntry>;
+  store: { locationId?: string } | null;
+};
+
 // ── The Thankful Jar (module `thanks`) — THE SHARED CONTRACT ──
 export type ThanksNote = { id: string; body: string; author: string; created_at: string; mine: boolean };
 export type ThanksJar = { week: string; review_day: boolean; notes: ThanksNote[]; count: number };
@@ -4077,6 +4094,22 @@ export const api = {
     }),
   adminScopes: () => call<ScopeOption[]>('/api/admin/scopes'),
   adminIlluminator: () => call<AdminIlluminator>('/api/admin/illuminator'),
+  adminBobHistory: () => call<BobHistory>('/api/admin/bob-history'),
+  adminKrogerState: () => call<KrogerAdminState>('/api/admin/kroger'),
+  adminKrogerSavePick: (name: string, upc: string, description: string, qty: number) =>
+    call<KrogerAdminState>('/api/admin/kroger/picks', {
+      method: 'POST',
+      body: JSON.stringify({ name, upc, description, qty }),
+    }),
+  adminKrogerForgetPick: (name: string) =>
+    call<KrogerAdminState>(`/api/admin/kroger/picks/${encodeURIComponent(name)}/forget`, {
+      method: 'POST',
+    }),
+  adminKrogerSetStore: (locationId: string) =>
+    call<KrogerAdminState>('/api/admin/kroger/store', {
+      method: 'POST',
+      body: JSON.stringify({ location_id: locationId }),
+    }),
   adminSetIlluminatorCap: (image_daily_cap: number) =>
     call<AdminIlluminator>('/api/admin/illuminator', {
       method: 'PATCH',

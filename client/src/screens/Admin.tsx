@@ -14,12 +14,15 @@ import {
   type AdminSession,
   type AgentToken,
   type AuditRow,
+  type BobHistory,
   type CopyworkAssignment,
   type CopyworkPassage,
   type CopyworkRep,
   type DayLoad,
   type Deck,
   type GroceryState,
+  type KrogerAdminState,
+  type KrogerPickEntry,
   type LadderPassage,
   type SchoolSheet,
   type SchedulerPrefs,
@@ -555,19 +558,83 @@ function SchoolArea() {
 }
 
 /**
- * The Groceries area (Tim, 2026-12-06): the week's list as the wall's Groceries
- * page holds it. Adds and take-outs stay on the wall (and through Bob); the
- * remembered picks and the store picker land with the Kroger server lane.
+ * The Groceries area (Tim, 2026-12-06): the week's list for Dana to review
+ * before she checks out in the Kroger app, the remembered common items (the
+ * same store Bob matches from), and which store prices and stock come from.
+ * Adds and take-outs stay on the wall; nothing here writes to the cart.
  */
 function GroceryArea() {
   const [state, setState] = useState<GroceryState | null>(null);
+  const [kroger, setKroger] = useState<KrogerAdminState | null>(null);
+  const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pickName, setPickName] = useState('');
+  const [pickUpc, setPickUpc] = useState('');
+  const [pickDesc, setPickDesc] = useState('');
+  const [pickQty, setPickQty] = useState('1');
+  const [storeEdit, setStoreEdit] = useState('');
 
   useEffect(() => {
     api.groceryState()
       .then(setState)
       .catch((error: unknown) => setNotice(message(error)));
+    api.adminKrogerState()
+      .then(setKroger)
+      .catch((error: unknown) => setNotice(message(error)));
   }, []);
+
+  async function savePick(event: FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setNotice(null);
+    try {
+      const next = await api.adminKrogerSavePick(pickName, pickUpc, pickDesc, Number(pickQty));
+      setKroger(next);
+      setPickName('');
+      setPickUpc('');
+      setPickDesc('');
+      setPickQty('1');
+      setNotice('Saved — Bob and the one-tap lane use it from the next ask.');
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function forgetPick(name: string) {
+    if (pending) return;
+    setPending(true);
+    setNotice(null);
+    try {
+      setKroger(await api.adminKrogerForgetPick(name));
+      setNotice(`Forgot "${name}".`);
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function saveStore(event: FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setNotice(null);
+    try {
+      setKroger(await api.adminKrogerSetStore(storeEdit));
+      setStoreEdit('');
+      setNotice('The store is set — price and stock checks use it now.');
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const picks = kroger?.picks ?? {};
+  const pickNames = Object.keys(picks).sort((a, b) => a.localeCompare(b));
 
   return (
     <section className="ad-section" aria-labelledby="ad-grocery-heading">
@@ -595,11 +662,146 @@ function GroceryArea() {
           ))}
         </ul>
         <p className="meta">
-          Adds and take-outs happen on the panel&rsquo;s Groceries page; the remembered picks and
-          the store picker arrive with the Kroger lane.
+          A review mirror — take-outs happen on the panel&rsquo;s Groceries page, and the cart is
+          Dana&rsquo;s to check out in the Kroger app.
         </p>
       </div>
+
+      <div className="card ad-card">
+        <div className="ad-card-title">
+          <div>
+            <p className="label">Family&rsquo;s picks</p>
+            <h2>The remembered common items</h2>
+          </div>
+        </div>
+        {kroger !== null && !kroger.available ? (
+          <p className="ad-notice">The Kroger picks store is not connected on this install.</p>
+        ) : null}
+        {pickNames.map((name) => {
+          const pick = picks[name] as KrogerPickEntry | undefined;
+          return (
+            <div className="ad-pick-row" key={name}>
+              <span className="ad-person-glyph" aria-hidden="true">🧺</span>
+              <span className="grow">
+                <strong>{name}</strong>
+                <small>
+                  {pick?.description ?? pick?.upc} · qty {pick?.qty ?? 1} · upc {pick?.upc ?? '—'}
+                </small>
+              </span>
+              <button
+                className="ad-button btn btn-quiet"
+                type="button"
+                disabled={pending}
+                onClick={() => void forgetPick(name)}
+              >
+                Forget
+              </button>
+            </div>
+          );
+        })}
+        {kroger !== null && pickNames.length === 0 ? (
+          <p className="meta">Nothing remembered yet — add the items the kids should be able to ask for by name.</p>
+        ) : null}
+        {kroger === null ? <p className="meta">Opening the picks…</p> : null}
+        <form className="ad-fields" onSubmit={savePick}>
+          <Field label="Plain name">
+            <input value={pickName} required placeholder="e.g. peanut butter" onChange={(event) => setPickName(event.currentTarget.value)} />
+          </Field>
+          <Field label="Kroger UPC">
+            <input value={pickUpc} required inputMode="numeric" placeholder="from the product page" onChange={(event) => setPickUpc(event.currentTarget.value)} />
+          </Field>
+          <Field label="What it is" wide>
+            <input value={pickDesc} placeholder="shown to the kids — e.g. Kroger Creamy Peanut Butter, 40oz" onChange={(event) => setPickDesc(event.currentTarget.value)} />
+          </Field>
+          <Field label="Qty">
+            <input value={pickQty} inputMode="numeric" required onChange={(event) => setPickQty(event.currentTarget.value)} />
+          </Field>
+          <div className="ad-actions ad-field-wide">
+            <button className="ad-button ad-button-primary btn" type="submit" disabled={pending}>
+              {pending ? 'Saving…' : 'Save this pick'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="card ad-card">
+        <div className="ad-card-title">
+          <div>
+            <p className="label">Kroger store</p>
+            <h2>Where prices and stock come from</h2>
+          </div>
+        </div>
+        {kroger?.store?.locationId ? (
+          <p className="meta">Current store · {kroger.store.locationId}</p>
+        ) : (
+          <p className="meta">No store set yet.</p>
+        )}
+        <form className="ad-fields" onSubmit={saveStore}>
+          <Field label="Store locationId" wide>
+            <input value={storeEdit} required inputMode="numeric" placeholder="digits — from the store details page" onChange={(event) => setStoreEdit(event.currentTarget.value)} />
+          </Field>
+          <div className="ad-actions ad-field-wide">
+            <button className="ad-button ad-button-primary btn" type="submit" disabled={pending}>
+              {pending ? 'Saving…' : 'Update store'}
+            </button>
+          </div>
+        </form>
+      </div>
     </section>
+  );
+}
+
+/**
+ * Bob's wall conversations (Tim, 2026-12-06): the read-only snapshot of what
+ * the kids asked Bob and what he answered, pushed from the Studio by the
+ * hourly exporter. Refreshing is asking Hermes — nothing here can reach the
+ * Studio's session store.
+ */
+function BobHistoryCard() {
+  const [history, setHistory] = useState<BobHistory | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    api.adminBobHistory()
+      .then(setHistory)
+      .catch((error: unknown) => setNotice(message(error)));
+  }, []);
+
+  const shown = history === null ? [] : expanded ? history.turns : history.turns.slice(0, 5);
+
+  return (
+    <div className="card ad-card ad-bob">
+      <div className="ad-card-title">
+        <div>
+          <p className="label">Bob&rsquo;s conversations</p>
+          <h2>What the kids asked the wall</h2>
+        </div>
+      </div>
+      {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
+      {history !== null && history.updated_at === null ? (
+        <p className="meta">No snapshot yet — ask Hermes to refresh Bob&rsquo;s history.</p>
+      ) : null}
+      {history?.updated_at ? (
+        <p className="meta">Updated {formatCopyworkMoment(history.updated_at)} · ask Hermes to refresh sooner.</p>
+      ) : null}
+      <div className="ad-bob-list">
+        {shown.map((turn) => (
+          <div className="ad-bob-turn" key={turn.id}>
+            <p><span className="ad-bob-who">Asked</span> {turn.prompt}</p>
+            <p><span className="ad-bob-who">Bob</span> {turn.reply}</p>
+            <small>{formatCopyworkMoment(turn.at)}</small>
+          </div>
+        ))}
+        {history?.turns.length === 0 ? <p className="meta">No conversations recorded yet.</p> : null}
+        {history === null ? <p className="meta">Opening Bob&rsquo;s history…</p> : null}
+      </div>
+      {history !== null && history.turns.length > 5 ? (
+        <button className="ad-button btn btn-quiet" type="button" onClick={() => setExpanded((open) => !open)}>
+          {expanded ? 'Fold up' : `All ${history.turns.length} conversations`}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -705,10 +907,8 @@ function ActivityStatsArea() {
               })}
             </div>
             <ul className="ad-activity-mix">
-              <li><strong>{person.totals.reviews}</strong> memory cards</li>
               <li><strong>{Number(person.totals.minutes.toFixed(1))}</strong> study minutes</li>
-              <li><strong>{person.totals.letters}</strong> letters</li>
-              <li><strong>{person.totals.map}</strong> Map changes</li>
+              <li><strong>{person.totals.map}</strong> house changes</li>
               <li><strong>{person.totals.other}</strong> other changes</li>
             </ul>
           </article>
@@ -1933,6 +2133,8 @@ function SessionsLogArea() {
         </div>
       </div>
       {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
+
+      <BobHistoryCard />
 
       <IlluminatorAdminBlock />
 

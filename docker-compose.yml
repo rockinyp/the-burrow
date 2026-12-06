@@ -10,6 +10,9 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./var:/app/var
+      # kroger-bob learning store (prefs.json + store.json) for the admin Kroger
+      # lane; the helper keeps ALL Kroger API custody — access.json stays untouched.
+      - /mnt/ssd/appdata/kroger-bob:/app/var/kroger-bob
       # If you prefer a host bind mount instead of a named Docker volume:
       # run `mkdir -p var` first (so Docker does not create a root-owned directory on Linux), then use:
       # - ./var:/app/var
