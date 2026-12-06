@@ -64,3 +64,6 @@ data/family.local.json
 
 # Claude Code harness scratch (agent worktrees live here) — never tracked
 .claude/
+
+# a stray empty db a test run once made; the real db lives in var/
+data/burrow.db
