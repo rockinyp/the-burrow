@@ -395,6 +395,89 @@
   color: var(--ink-2);
   text-decoration: underline;
 }
+/* The picker's ✕ (Tim, 2026-12-06): the "Just listen" text skip is gone —
+   faces only. This closes the door without asking anyone. */
+.house-picker-skip:hover { color: var(--ink); }
+
+/* BOB NEEDS A PICK (Tim, 2026-12-06): his clarifying question stays on the
+   wall — every option with its picture — until the ask is answered. The
+   strip spans the groceries grid and gives the rows below what it needs;
+   the page never scrolls. */
+.house-pick-span {
+  grid-column: 1 / -1;
+}
+.house-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 26px;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-soft));
+}
+.house-pick h2 {
+  margin: 0;
+  color: var(--accent);
+}
+.house-pick-words {
+  margin: 0;
+  font-size: 20px;
+  color: var(--ink);
+}
+.house-pick-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.house-pick-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+  max-width: 380px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line-soft);
+  background: var(--surface-2);
+}
+.house-pick-frame {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3, rgba(127, 127, 127, 0.14));
+  font-size: 26px;
+  color: var(--ink-2);
+}
+.house-pick-frame img { width: 100%; height: 100%; object-fit: contain; }
+.house-pick-words-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 17px;
+  color: var(--ink);
+  overflow: hidden;
+}
+.house-pick-words-col small {
+  font-size: 15px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.house-pick-dismiss {
+  align-self: flex-end;
+  border: 2px solid var(--line-soft);
+  background: transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink-2);
+  padding: 6px 16px;
+}
+.house-pick-dismiss:hover { color: var(--ink); }
 .house-speaking {
   margin: 4px 0 0;
   text-align: center;

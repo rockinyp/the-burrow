@@ -1750,6 +1750,25 @@ export type GroceryPanelState = {
   people?: { id: string; name: string; glyph: string }[];
   /** The wall's remembered speaker: who last tapped their face. */
   speaker?: string;
+  /** Bob's held question: the products he's holding for a pick, until answered. */
+  choice?: GroceryChoice | null;
+};
+/** One product Bob found while resolving an ask: what the wall shows so the
+ *  family can point at the picture while they answer him. */
+export type GroceryChoiceCandidate = {
+  upc: string;
+  brand?: string | null;
+  description?: string | null;
+  image?: string | null;
+  size?: string | null;
+  price?: number | null;
+  stock?: string | null;
+};
+/** The ask Bob is holding: the item's plain name and its candidates. */
+export type GroceryChoice = {
+  name: string;
+  at: string;
+  candidates: GroceryChoiceCandidate[];
 };
 export type GroceryItem = {
   id: string;

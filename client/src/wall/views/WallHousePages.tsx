@@ -11,7 +11,7 @@
  * 2026-12-05).
  */
 import { useEffect, useState } from 'react';
-import { api, type GroceryPanelState, type HouseDoors } from '../../api.ts';
+import { api, type GroceryChoice, type GroceryPanelState, type HouseDoors } from '../../api.ts';
 import { usePatButton, PatButtonView } from '../pat/Pat.tsx';
 import { useWallPeople } from '../people/faces.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
@@ -224,9 +224,9 @@ export function BobCard({ people, speaker, onSpeaker, common }: {
   // Tim's flow (2026-12-06): tap Ask Bob, pick your face, then Bob listens —
   // one decision at the door, and the wall remembers the asker.
   const [picking, setPicking] = useState(false);
-  const pick = async (name: string | null) => {
+  const pick = async (name: string) => {
     setPicking(false);
-    if (name) await onSpeaker(name);
+    await onSpeaker(name);
     toggle();
   };
   return (
@@ -249,9 +249,12 @@ export function BobCard({ people, speaker, onSpeaker, common }: {
               </button>
             ))}
           </div>
+          {/* Faces only (Tim, 2026-12-06): the old "Just listen" text skip is
+              gone — a face is always picked. This ✕ just closes the door. */}
           <button type="button" className="house-picker-skip"
-            onClick={() => { void pick(null); }}>
-            Just listen{speaker ? ` (as ${speaker})` : ''}
+            aria-label="Close without asking"
+            onClick={() => { setPicking(false); }}>
+            ✕
           </button>
         </div>
       ) : (
@@ -265,6 +268,51 @@ export function BobCard({ people, speaker, onSpeaker, common }: {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+/** Bob's held question, kept on the wall (Tim, 2026-12-06): when his Kroger
+ *  lane can't match a remembered item, the Groceries page shows every option
+ *  — picture, brand, size, price — until the ask is answered. It does not
+ *  scroll away with his voice card: the strip stays, the family answers by
+ *  voice, and his add (or this ✕) clears it. */
+export function BobPickCard({ choice, onDismiss }: {
+  choice: GroceryChoice;
+  onDismiss: () => void;
+}) {
+  return (
+    <section className="house-card house-pick" aria-label="Bob needs a pick">
+      <h2>Bob needs a pick</h2>
+      <p className="house-pick-words">
+        Which <strong>{choice.name}</strong> should go in the cart? Tell Bob — the options stay up.
+      </p>
+      <div className="house-pick-options">
+        {choice.candidates.map((cand, index) => (
+          <div className="house-pick-option" key={cand.upc}
+            aria-label={[cand.brand, cand.description, cand.size, cand.price != null ? `$${cand.price}` : null]
+              .filter(Boolean).join(' · ')}>
+            <span className="house-pick-frame" aria-hidden="true">
+              {cand.image
+                ? <img src={cand.image} alt="" loading="lazy" />
+                : cand.brand?.slice(0, 1) ?? '?'}
+            </span>
+            <div className="house-pick-words-col">
+              <strong>{index + 1}. {cand.brand || cand.description || 'this one'}</strong>
+              {cand.description && cand.brand && <small>{cand.description}</small>}
+              {(cand.size || cand.price != null) && (
+                <small>
+                  {[cand.size, cand.price != null ? `$${cand.price}` : null].filter(Boolean).join(' · ')}
+                  {cand.stock === 'OUT_OF_STOCK' ? ' · out of stock' : ''}
+                </small>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="house-pick-dismiss" onClick={onDismiss}>
+        Never mind
+      </button>
     </section>
   );
 }
@@ -360,6 +408,20 @@ export function WallHousePages({ panel, reload, onHome }: {
     readGrocery();
   };
 
+  // Bob's held question (Tim, 2026-12-06): while a pick waits, the page keeps
+  // asking the house, so the strip clears itself the moment his follow-up add
+  // lands — no panel reload needed for the family to see the ask is answered.
+  useEffect(() => {
+    if (!grocery?.choice) return;
+    const timer = setInterval(() => { void api.panelGroceryState().then(setGrocery).catch(() => {}); }, 5_000);
+    return () => clearInterval(timer);
+  }, [grocery?.choice?.at]);
+
+  const dismissChoice = async () => {
+    await fetch('/api/panel/m/grocery/choice', { method: 'DELETE' }).catch(() => {});
+    readGrocery();
+  };
+
   const tapGarage = async () => {
     if (busy || !garage) return;
     // The tap names where the door is headed before the house can: the
@@ -388,6 +450,11 @@ export function WallHousePages({ panel, reload, onHome }: {
       <WallViewBar door="house" onHome={onHome} pages={HOUSE_PAGES} page={page} onPage={setPage} />
       <div className="wall-view-body wall-house-body" hidden={page !== 'groceries'}>
         <div className="house-groceries-grid">
+          {grocery?.choice && (
+            <div className="house-pick-span">
+              <BobPickCard choice={grocery.choice} onDismiss={() => { void dismissChoice(); }} />
+            </div>
+          )}
           <GroceryListCard items={grocery?.items ?? []} removed={removed} people={people}
             onRemove={(id) => { void removeItem(id); }} onClear={() => { void clearList(); }} clearing={clearing} />
           <BobCard people={people} speaker={grocery?.speaker}

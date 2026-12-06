@@ -250,6 +250,77 @@ function writeSpeaker(db: DB, who: string): void {
   ).run(who, now());
 }
 
+/** One product Bob is holding for a pick (Tim, 2026-12-06): when his Kroger
+ *  lane can't match a remembered item, it posts the candidates here so the
+ *  Groceries page shows every option — picture, brand, size, price — until
+ *  the ask is answered (the add clears it) or someone dismisses it. */
+export type ChoiceCandidate = {
+  upc: string;
+  brand: string | null;
+  description: string | null;
+  image: string | null;
+  size: string | null;
+  price: number | null;
+  stock: string | null;
+};
+
+export type GroceryChoice = { name: string; at: string; candidates: ChoiceCandidate[] };
+
+const textOf = (value: unknown, max: number): string | null =>
+  typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
+
+/** Bob's lane sends its raw search candidates; keep the sensible ones only. */
+function choiceCandidates(value: unknown): ChoiceCandidate[] {
+  if (!Array.isArray(value)) throw badRequest('candidates are required');
+  const out: ChoiceCandidate[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const body = raw as Record<string, unknown>;
+    const upc = textOf(body.upc, 32);
+    if (!upc) continue;
+    const price = typeof body.price === 'number' && Number.isFinite(body.price) ? body.price : null;
+    out.push({
+      upc,
+      brand: textOf(body.brand, 60),
+      description: textOf(body.description, 120),
+      image: imageUrl(body.image),
+      size: textOf(body.size, 40),
+      price,
+      stock: textOf(body.stock, 20),
+    });
+    if (out.length >= 8) break;
+  }
+  if (out.length === 0) throw badRequest('candidates are required');
+  return out;
+}
+
+function readChoice(db: DB): GroceryChoice | null {
+  const row = db
+    .query<{ name: string; candidates: string; at: string }, []>(
+      `SELECT name, candidates, at FROM grocery_choice WHERE id = 'choice'`,
+    )
+    .get();
+  if (!row) return null;
+  try {
+    const candidates = JSON.parse(row.candidates);
+    if (!Array.isArray(candidates) || candidates.length === 0) return null;
+    return { name: row.name, at: row.at, candidates };
+  } catch {
+    return null;
+  }
+}
+
+function writeChoice(db: DB, name: string, candidates: ChoiceCandidate[], at: string): void {
+  db.query(
+    `INSERT INTO grocery_choice (id, name, candidates, at) VALUES ('choice', ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name, candidates = excluded.candidates, at = excluded.at`,
+  ).run(name, JSON.stringify(candidates), at);
+}
+
+function clearChoice(db: DB): void {
+  db.query(`DELETE FROM grocery_choice WHERE id = 'choice'`).run();
+}
+
 function panelState(db: DB) {
   const items = panelItems(db);
   return {
@@ -257,6 +328,7 @@ function panelState(db: DB) {
     items,
     people: wallPeople(db),
     speaker: readSpeaker(db),
+    choice: readChoice(db),
   };
 }
 
@@ -314,6 +386,23 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
     const day = url.searchParams.get('day') ?? today;
     if (!dinnerWindow(today).includes(day)) return json({ recipe: null });
     return json({ recipe: await recipeForDay(day) });
+  }
+
+  // Bob's held question (Tim, 2026-12-06): his Kroger lane posts the product
+  // candidates it found so the wall shows them until the ask is answered.
+  if (ctx.method === 'POST' && ctx.subPath === '/choice') {
+    const body = await panelBody(ctx);
+    const name = itemName(body.name);
+    const candidates = choiceCandidates(body.candidates);
+    writeChoice(ctx.db, name, candidates, now());
+    auditPanel(ctx.db, 'grocery.panel.choice', 'choice', { name, count: candidates.length });
+    return json({ ok: true, choice: readChoice(ctx.db) });
+  }
+  // The ask is answered (the add clears it) or dismissed on the wall.
+  if (ctx.method === 'DELETE' && ctx.subPath === '/choice') {
+    clearChoice(ctx.db);
+    auditPanel(ctx.db, 'grocery.panel.choice.clear', 'choice', {});
+    return json({ ok: true });
   }
 
   if (ctx.method === 'POST' && ctx.subPath === '/items') {
@@ -567,6 +656,10 @@ export const grocery: BurrowModule = {
     {
       name: 'grocery/007_speaker.sql',
       sql: readFileSync(join(import.meta.dir, '007_speaker.sql'), 'utf8'),
+    },
+    {
+      name: 'grocery/008_choice.sql',
+      sql: readFileSync(join(import.meta.dir, '008_choice.sql'), 'utf8'),
     },
   ],
   routes: [
