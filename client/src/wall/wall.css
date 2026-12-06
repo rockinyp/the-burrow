@@ -363,7 +363,6 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-photo .wall-photo-open:focus-visible { outline-offset: -10px; }
 /* A photo still on its way is no control yet (PhotoCard.tsx): it opens nothing and does not say Open. */
 .wall-photo-open:disabled { cursor: default; }
-.wall-photo-open:disabled .wall-photo-word { visibility: hidden; }
 
 /* ---------- this week: the verse and Today's Bread ---------- */
 .wall-verse { left: 1340px; top: 560px; width: 536px; height: 280px; padding: 22px 28px; display: flex; flex-direction: column; }

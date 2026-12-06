@@ -75,8 +75,6 @@ function Photo({ view, onOpen, onError }: {
         <img src={view.src} alt="" decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={onError} />
       </span>
       <span className="wall-cap"><b>{view.caption}</b><span>{view.ago}</span></span>
-      {/* The same word THE DAY's photo carries: this card opens. Only on the card that is a control. */}
-      {onOpen ? <span className="wall-photo-word">Open</span> : null}
     </>
   );
   if (!onOpen) return photo;

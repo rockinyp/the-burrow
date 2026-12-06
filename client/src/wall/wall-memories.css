@@ -23,13 +23,6 @@
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .wall-photo-open:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-/* The word that says the card opens, on the photo's lower left corner as on THE DAY's photo. It paints the jewel
-   ground itself, so its ink is the on-ground scale. */
-.wall-photo-word {
-  position: absolute; left: 26px; bottom: 86px; padding: 2px 16px; border-radius: 999px;
-  border: 2px solid var(--line); background-color: var(--bg-2); color: var(--on-bg);
-  font-size: 24px; line-height: 1.3; white-space: nowrap;
-}
 
 /* ---------- the layer ---------- */
 .wall-memories {
