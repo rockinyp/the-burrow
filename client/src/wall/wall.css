@@ -566,6 +566,20 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   margin: 0;
 }
 
+/* the week date at the top of the School pane, as the XLSX tab reads it */
+.wall-school-week {
+  flex: none;
+  font-size: 26px;
+  color: var(--on-bg-2);
+  margin: 0 0 4px;
+}
+
+.wall-school-open-week {
+  flex: none;
+  font-size: 24px;
+  color: var(--ink-2);
+}
+
 /* The shared Tasks NumberPad sits on the School pane's green ground. */
 .wall-school-pin {
   height: 100%;

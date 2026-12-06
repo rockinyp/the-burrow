@@ -20,6 +20,12 @@ import { PIN_LENGTH } from '../kit/keys.ts';
 
 type WallPerson = { id: string; name: string };
 
+/** The sheet title's date, as the XLSX tab reads: "Week of December 1". */
+function weekLabel(weekOf: string): string {
+  const at = new Date(`${weekOf}T12:00:00Z`);
+  return `Week of ${at.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
+}
+
 /** The school a student still has left, in the Tasks board row shape: up to
  *  four subjects with unchecked cells, each with its next few cell labels. */
 function schoolSample(sheet: SchoolSheet): { id: string; subject: string; labels: string }[] {
@@ -90,8 +96,10 @@ export function WallSchool({
 
   // ── the roster ────────────────────────────────────────────────────────────
   if (!chosen) {
+    const weekOf = sheets.find((one) => one.week_of)?.week_of;
     return (
       <div className="wall-school-roster">
+        {weekOf ? <p className="wall-school-week">{weekLabel(weekOf)}</p> : null}
         <div className="wall-school-kids" data-wall-columns={columns} data-wall-rows={rows}>
           {ordered.map(({ sheet: one, person }) => {
             const name = person.name;
@@ -211,6 +219,7 @@ export function WallSchool({
         </button>
         <PersonMark shape="avatar" id={sheet.student.id} glyph={sheet.student.name.slice(0, 1)} />
         <b className="wall-school-open-name">{sheet.student.name}</b>
+        <span className="wall-school-open-week">{weekLabel(sheet.week_of)}</span>
         <span
           className="wall-school-ring"
           style={{ background: `conic-gradient(var(--accent-2) ${pct}%, var(--line-soft) 0)` }}
