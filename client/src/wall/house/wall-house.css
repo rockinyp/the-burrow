@@ -72,20 +72,20 @@
 .house-door-open.is-open > rect { transform: scaleY(1); }
 /* Opening: the closed door blinks its warning, then the opening grows. */
 .house-door-shut.is-warning { animation: house-door-warn 500ms linear 10; }
-.house-door-open.is-opening > rect { animation: house-door-roll-open 12s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards; }
+.house-door-open.is-opening > rect { animation: house-door-roll-open 15s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards; }
 /* Closing: the open doorway blinks its warning, then the opening shrinks. */
 .house-door-open.is-closing > rect {
   transform: scaleY(1);
   animation:
-    house-door-roll-close 12s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards,
+    house-door-roll-close 15s var(--ease-in-out, cubic-bezier(.45, 0, .25, 1)) forwards,
     house-door-warn 500ms linear 10;
 }
 @keyframes house-door-roll-open {
-  0%, 41.6667% { transform: scaleY(0); }
+  0%, 33.3333% { transform: scaleY(0); }
   100% { transform: scaleY(1); }
 }
 @keyframes house-door-roll-close {
-  0%, 41.6667% { transform: scaleY(1); }
+  0%, 33.3333% { transform: scaleY(1); }
   100% { transform: scaleY(0); }
 }
 @keyframes house-door-warn {
