@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { api, type GroceryPanelState, type HouseDoors } from '../../api.ts';
 import { usePat } from '../pat/Pat.tsx';
+import { usePatButton, PatButtonView } from '../pat/Pat.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
 import { GarageDrawing, GateDrawing, type DoorPhase } from '../house/drawings.tsx';
 import type { WallPanel } from '../contract.ts';
@@ -85,7 +86,7 @@ export function GateCard({ doors, onTap }: { doors: HouseDoors | null | undefine
 }
 
 export function GroceryListCard({ items, removed, onRemove, onClear, clearing }: {
-  items: readonly { id: string; name: string; qty_note: string | null; who?: string | null; created_at?: string | null }[];
+  items: readonly { id: string; name: string; qty_note: string | null; who?: string | null; created_at?: string | null; image?: string | null }[];
   removed: ReadonlySet<string>;
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -105,7 +106,9 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
               : null;
             return (
               <div className={`house-row${isRemoved ? ' is-removed' : ''}`} key={item.id}>
-                <span className="house-jar" aria-hidden="true">▣</span>
+                {item.image
+                  ? <img className="house-item-image" src={item.image} alt="" loading="lazy" />
+                  : <span className="house-jar" aria-hidden="true">▣</span>}
                 <span className="house-item">
                   {item.name}{item.qty_note ? <small> · {item.qty_note}</small> : null}
                   <small className="house-who">
@@ -137,25 +140,13 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
 }
 
 export function BobCard() {
-  const pat = usePat();
+  const { state, toggle } = usePatButton();
+  // The same door the dock carries — round orb, slow pulse, her status line —
+  // wearing the groceries page's own word: Ask Bob (Tim, 2026-12-06).
   return (
-    <section className="house-card house-bob-card" aria-label="Tell Bob what you need">
-      <h2>Tell Bob what you need</h2>
-      <button type="button" className="house-bob-btn" onClick={() => { pat.toggle(); }}>
-        <span className="house-bob-orb" aria-hidden="true">
-          <svg viewBox="0 0 48 64" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <rect x="14" y="6" width="20" height="8" rx="3" />
-            <path d="M12 16 q-4 6 -3 16 v22 q0 8 6 8 h14 q6 0 6 -8 v-22 q1 -10 -3 -16 z" fill="rgba(255,255,255,.15)" />
-            <ellipse cx="24" cy="44" rx="6" ry="9" fill="currentColor" stroke="none" />
-            <circle cx="21" cy="38" r="1.8" fill="var(--accent, #8e2b2b)" stroke="none" />
-            <circle cx="27" cy="48" r="1.8" fill="var(--accent, #8e2b2b)" stroke="none" />
-          </svg>
-        </span>
-        <span>
-          <span className="house-bob-t1">TELL BOB WHAT YOU NEED</span>
-          <span className="house-bob-t2">&ldquo;Bob, we&rsquo;re out of Cheerios.&rdquo;</span>
-        </span>
-      </button>
+    <section className="house-card house-bob-card" aria-label="Ask Bob">
+      <h2>Ask Bob</h2>
+      <PatButtonView state={state} onTap={toggle} label="Ask Bob" />
     </section>
   );
 }

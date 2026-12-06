@@ -151,6 +151,12 @@ export function usePat(): PatApi {
   return useMemo(() => patApiOf(state, toggle), [state, toggle]);
 }
 
+/** The raw state with her toggle, for screens that carry PatButtonView
+    themselves (the groceries page's Ask Bob door, Tim 2026-12-06). */
+export function usePatButton(): { state: PatState; toggle: () => void } {
+  return usePatContext();
+}
+
 /**
  * A reader of Pat's state this instant. A check that must not act while she is
  * busy (the fresh-reload watch) reads this rather than the last render.
@@ -188,7 +194,9 @@ export function PatButton() {
   return <PatButtonView state={state} onTap={state.wanted ? toggle : openBob} />;
 }
 
-export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => void }) {
+/** `label` changes only the big word on the button — the dock's door keeps
+    "BOB"; the groceries page asks ("Ask Bob", Tim 2026-12-06). */
+export function PatButtonView({ state, onTap, label = 'BOB' }: { state: PatState; onTap: () => void; label?: string }) {
   const status = patButtonStatus(state);
   const line = patButtonLine(state);
   return (
@@ -206,7 +214,7 @@ export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => 
         <i className="wall-pat-orb-mark" />
       </span>
       <span className="wall-pat-door-words">
-        <b>BOB</b>
+        <b>{label}</b>
         <span>{line}</span>
       </span>
     </button>

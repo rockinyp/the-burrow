@@ -1727,6 +1727,12 @@ export type GroceryPanelItem = {
   id: string;
   name: string;
   qty_note: string | null;
+  /** Who asked for it, in the wall's own words ("Dana", "Bob (voice)"). */
+  who?: string | null;
+  /** When it landed, ISO. */
+  created_at?: string | null;
+  /** The product's own picture, a Kroger image URL. */
+  image?: string | null;
 };
 /** One day's dinner, one line (run ISA wall-kit F10, ISC-91 to ISC-93). */
 export type GroceryDinner = { day: string; dish: string };

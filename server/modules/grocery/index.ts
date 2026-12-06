@@ -39,6 +39,8 @@ type GroceryPanelItem = {
   who?: string | null;
   /** When it landed, ISO. */
   created_at?: string | null;
+  /** The product's own picture, a Kroger image URL. NULL when there is none. */
+  image?: string | null;
 };
 
 /** The panel's word for who asked: a name from Bob's lane, 40 chars of it. */
@@ -46,6 +48,12 @@ function whoName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const name = value.trim().slice(0, 40);
   return name.length > 0 ? name : null;
+}
+
+/** A product picture URL, 500 chars of https Kroger serves. NULL otherwise. */
+function imageUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('https://')) return null;
+  return value.slice(0, 500);
 }
 
 export function norm(name: string): string {
@@ -201,7 +209,7 @@ function panel(ctx: ViewCtx) {
 function panelItems(db: DB): GroceryPanelItem[] {
   const rows = db
     .query<GroceryPanelItem, []>(
-      `SELECT i.id, i.name, i.qty_note, i.created_at,
+      `SELECT i.id, i.name, i.qty_note, i.created_at, i.image,
               COALESCE(i.who, u.name, i.added_by) AS who
          FROM grocery_items i
          LEFT JOIN users u ON u.id = i.added_by
@@ -223,7 +231,7 @@ function panelState(db: DB) {
 function panelItem(db: DB, id: string): GroceryPanelItem {
   return db
     .query<GroceryPanelItem, [string]>(
-      `SELECT i.id, i.name, i.qty_note, i.created_at,
+      `SELECT i.id, i.name, i.qty_note, i.created_at, i.image,
               COALESCE(i.who, u.name, i.added_by) AS who
          FROM grocery_items i
          LEFT JOIN users u ON u.id = i.added_by
@@ -268,6 +276,7 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
     const normName = norm(name);
     const note = qtyNote(body.qty_note);
     const who = whoName(body.who);
+    const image = imageUrl(body.image);
     const createdAt = now();
 
     const item = ctx.db.transaction(() => {
@@ -278,7 +287,12 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
             ORDER BY created_at, id LIMIT 1`,
         )
         .get(normName);
+      // A bump is a real ask: the row re-stamps with who asked now, when,
+      // and the picture this ask found, and drifts to the top (Tim, 2026-12-06).
       if (existing) {
+        ctx.db.query(
+          `UPDATE grocery_items SET who = ?, image = COALESCE(?, image), created_at = ? WHERE id = ?`,
+        ).run(who, image, createdAt, existing.id);
         auditPanel(ctx.db, 'grocery.panel.item.bump', existing.id, { who });
         return panelItem(ctx.db, existing.id);
       }
@@ -286,9 +300,9 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
       const id = rid('gri');
       ctx.db.query(
         `INSERT INTO grocery_items
-           (id, name, norm_name, qty_note, state, added_by, created_at, resolved_at, who)
-         VALUES (?, ?, ?, ?, 'active', NULL, ?, NULL, ?)`,
-      ).run(id, name, normName, note, createdAt, who);
+           (id, name, norm_name, qty_note, state, added_by, created_at, resolved_at, who, image)
+         VALUES (?, ?, ?, ?, 'active', NULL, ?, NULL, ?, ?)`,
+      ).run(id, name, normName, note, createdAt, who, image);
       auditPanel(ctx.db, 'grocery.panel.item.add', id, { who });
       return panelItem(ctx.db, id);
     }).immediate();
@@ -499,6 +513,10 @@ export const grocery: BurrowModule = {
     {
       name: 'grocery/005_wall_who.sql',
       sql: readFileSync(join(import.meta.dir, '005_wall_who.sql'), 'utf8'),
+    },
+    {
+      name: 'grocery/006_wall_image.sql',
+      sql: readFileSync(join(import.meta.dir, '006_wall_image.sql'), 'utf8'),
     },
   ],
   routes: [
