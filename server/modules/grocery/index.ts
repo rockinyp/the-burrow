@@ -405,6 +405,54 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
     return json({ ok: true });
   }
 
+  // A TAP on one of Bob's options (Tim, 2026-12-06): the wall sends the
+  // upc of the product the family pointed at; the burrow asks Bob's
+  // loopback-only resolver on the Mini to add it (the Kroger credentials
+  // never enter the burrow). On success the held question comes down and
+  // the item lands on the list through the resolver's own wall write.
+  if (ctx.method === 'POST' && ctx.subPath === '/choice/pick') {
+    const body = await panelBody(ctx);
+    const upc = textOf(body.upc, 32);
+    const choice = readChoice(ctx.db);
+    if (!choice || !upc) throw badRequest('no pick is waiting');
+    const candidate = choice.candidates.find((cand) => cand.upc === upc);
+    if (!candidate) throw badRequest('that product is not one of the options');
+    const payload = {
+      name: choice.name,
+      upc,
+      label: [candidate.brand, candidate.description].filter(Boolean).join(' ') || null,
+      image: candidate.image,
+      qty: 1,
+      // Test-only escape hatch: a pick with dryRun asks the resolver to run
+      // everything except the cart write. The wall never sends it.
+      dry_run: body.dry_run === true,
+    };
+    let answer: { status?: string; label?: string } | null = null;
+    try {
+      const res = await fetch(
+        process.env.KROGER_RESOLVE_URL ?? 'http://127.0.0.1:6071/resolve',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
+      answer = await res.json().catch(() => null);
+    } catch {
+      answer = null;
+    }
+    if (!answer || answer.status !== 'added') {
+      auditPanel(ctx.db, 'grocery.panel.choice.pick.fail', 'choice', {
+        upc, status: answer?.status ?? 'unreachable',
+      });
+      return json({ ok: false, status: answer?.status ?? 'unreachable' });
+    }
+    clearChoice(ctx.db);
+    auditPanel(ctx.db, 'grocery.panel.choice.pick', 'choice', { name: choice.name, upc });
+    return json({ ok: true, name: choice.name, label: answer.label ?? null });
+  }
+
   if (ctx.method === 'POST' && ctx.subPath === '/items') {
     const body = await panelBody(ctx);
     const name = itemName(body.name);

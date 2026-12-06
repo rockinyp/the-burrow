@@ -437,7 +437,20 @@
   border-radius: 14px;
   border: 2px solid var(--line-soft);
   background: var(--surface-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+/* A tile is a tap target (Tim, 2026-12-06): kids pick the picture they
+   want, no talking needed. */
+.house-pick-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.house-pick-option:disabled { opacity: 0.55; }
+.house-pick-option.is-picking { border-color: var(--accent); }
+.house-pick-adding { color: var(--accent); font-weight: 600; }
 .house-pick-frame {
   width: 64px;
   height: 64px;

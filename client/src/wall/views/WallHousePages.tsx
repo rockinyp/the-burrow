@@ -277,21 +277,26 @@ export function BobCard({ people, speaker, onSpeaker, common }: {
  *  — picture, brand, size, price — until the ask is answered. It does not
  *  scroll away with his voice card: the strip stays, the family answers by
  *  voice, and his add (or this ✕) clears it. */
-export function BobPickCard({ choice, onDismiss }: {
+export function BobPickCard({ choice, onDismiss, onPick, pending }: {
   choice: GroceryChoice;
   onDismiss: () => void;
+  onPick: (upc: string) => void;
+  /** The upc currently being added by a tap, so its tile shows the wait. */
+  pending?: string | null;
 }) {
   return (
     <section className="house-card house-pick" aria-label="Bob needs a pick">
       <h2>Bob needs a pick</h2>
       <p className="house-pick-words">
-        Which <strong>{choice.name}</strong> should go in the cart? Tell Bob — the options stay up.
+        Which <strong>{choice.name}</strong> should go in the cart? Tap one, or tell Bob.
       </p>
       <div className="house-pick-options">
         {choice.candidates.map((cand, index) => (
-          <div className="house-pick-option" key={cand.upc}
+          <button type="button" className="house-pick-option" key={cand.upc}
+            disabled={pending != null}
             aria-label={[cand.brand, cand.description, cand.size, cand.price != null ? `$${cand.price}` : null]
-              .filter(Boolean).join(' · ')}>
+              .filter(Boolean).join(' · ')}
+            onClick={() => { onPick(cand.upc); }}>
             <span className="house-pick-frame" aria-hidden="true">
               {cand.image
                 ? <img src={cand.image} alt="" loading="lazy" />
@@ -306,8 +311,9 @@ export function BobPickCard({ choice, onDismiss }: {
                   {cand.stock === 'OUT_OF_STOCK' ? ' · out of stock' : ''}
                 </small>
               )}
+              {pending === cand.upc && <small className="house-pick-adding">adding…</small>}
             </div>
-          </div>
+          </button>
         ))}
       </div>
       <button type="button" className="house-pick-dismiss" onClick={onDismiss}>
@@ -422,6 +428,23 @@ export function WallHousePages({ panel, reload, onHome }: {
     readGrocery();
   };
 
+  // A tap on one of Bob's options: the wall hands the upc to the house, the
+  // house asks Bob's resolver to add it, and the strip comes down when the
+  // add lands (Tim, 2026-12-06 — kids will tap before they talk).
+  const [picking, setPicking] = useState<string | null>(null);
+  const pickOption = async (upc: string) => {
+    setPicking(upc);
+    try {
+      await fetch('/api/panel/m/grocery/choice/pick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ upc }),
+      });
+    } catch { /* the strip keeps waiting; the voice lane still works */ }
+    setPicking(null);
+    readGrocery();
+  };
+
   const tapGarage = async () => {
     if (busy || !garage) return;
     // The tap names where the door is headed before the house can: the
@@ -452,7 +475,8 @@ export function WallHousePages({ panel, reload, onHome }: {
         <div className="house-groceries-grid">
           {grocery?.choice && (
             <div className="house-pick-span">
-              <BobPickCard choice={grocery.choice} onDismiss={() => { void dismissChoice(); }} />
+              <BobPickCard choice={grocery.choice} onDismiss={() => { void dismissChoice(); }}
+                onPick={(upc) => { void pickOption(upc); }} pending={picking} />
             </div>
           )}
           <GroceryListCard items={grocery?.items ?? []} removed={removed} people={people}
