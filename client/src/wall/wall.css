@@ -423,12 +423,16 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 @keyframes wall-turn { to { transform: rotate(360deg); } }
 @keyframes wall-shine { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--line) 12%, transparent); } }
 
-/* The School Sheets on the wall: roster → shared Tasks PIN → full sheet. */
+/* The School Sheets on the wall: roster → shared Tasks PIN → full sheet.
+   The roster cards wear the Tasks board's own look (tasks.css .tasks-board-card
+   + .tasks-who): the shared .card surface, a 24px grid gap, a header bar with
+   the ringed face and the name in the display face at 32px, the count pushed
+   to the right (26px number, 14px caption), and the tap line at the foot. */
 .wall-school-roster {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-4);
 }
 
 .wall-school-kids {
@@ -436,7 +440,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 22px 4px;
+  gap: var(--sp-5);
 }
 .wall-school-kids[data-wall-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .wall-school-kids[data-wall-rows="3"] { grid-template-rows: repeat(3, minmax(0, 1fr)); }
@@ -444,16 +448,11 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 
 .wall-school-kid {
   appearance: none;
-  display: grid;
-  grid-template-columns: 66px minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  align-items: center;
-  gap: 4px 18px;
-  padding: 22px 24px 17px;
-  border: 3px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 5px 5px 0 var(--wall-shade-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 0;
   text-align: left;
   font: inherit;
   color: var(--ink);
@@ -461,40 +460,52 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 
 .wall-school-kid[data-has-sheet="false"] { cursor: default; }
-.wall-school-kid .wall-person { grid-row: 1 / 3; align-self: center; width: 66px; height: 66px; }
 
-.wall-school-kid-name { font-size: 34px; font-weight: 700; align-self: end; color: var(--ink); }
+/* The header bar is the Tasks `.tasks-who` row: face, name, count to the right. */
+.wall-school-kid-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 0 var(--sp-3);
+  border-bottom: 1px solid var(--line-soft);
+}
 
-/* The count follows Tasks: bold remaining number, muted weekly total. */
+.wall-school-kid-name {
+  font: 400 32px/1.1 var(--display);
+  letter-spacing: 0;
+  color: var(--ink);
+  min-width: 0;
+}
+
+/* The count follows Tasks: bold remaining number, muted weekly total, right-aligned. */
 .wall-school-kid-count {
-  align-self: start;
-  font-size: 21px;
+  margin-left: auto;
+  text-align: right;
   color: var(--ink-2);
-  line-height: 1.15;
-  padding-top: 4px;
+  font: 15px/1.2 var(--body);
+  white-space: nowrap;
 }
 
 .wall-school-kid-count b {
   display: block;
-  font-size: 29px;
-  font-weight: 600;
   color: var(--ink);
+  font: 400 26px/1.1 var(--display);
 }
 
-.wall-school-kid-count small { display: block; font-size: 21px; font-weight: 400; }
+.wall-school-kid-count small { display: block; font-size: 14px; }
 .wall-school-kid-count .all-done { font-size: 26px; font-weight: 700; color: var(--accent-2); }
-.wall-school-kid-count.no-sheet { color: var(--ink-2); font-size: 20px; line-height: 1.2; }
+.wall-school-kid-count.no-sheet { white-space: normal; line-height: 1.2; }
 
 .wall-school-kid-open {
-  grid-column: 2;
-  align-self: end;
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   min-height: 64px;
-  padding-top: 13px;
+  padding-top: var(--sp-2);
   border-top: 1px solid var(--line-soft);
-  font-size: 20px;
+  font-size: 22px;
   color: var(--accent-ink);
   text-align: right;
 }
@@ -502,11 +513,9 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 /* the hint lives at the foot, like Tasks */
 .wall-school-hint {
   flex: none;
-  font-size: 20px;
-  font-style: italic;
+  font-size: 22px;
   color: var(--on-bg-2);
   margin: 0;
-  text-align: center;
 }
 
 /* The shared Tasks NumberPad sits on the School pane's green ground. */

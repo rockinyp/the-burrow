@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SchoolSheet } from '../../api.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
+import { TaskPersonMark } from '../../screens/TaskMarks.tsx';
 import { NumberPad } from '../kit/NumberPad.tsx';
 import { PIN_LENGTH } from '../kit/keys.ts';
 
@@ -82,10 +83,12 @@ export function WallSchool({
             const name = person.name;
             if (!one) {
               return (
-                <div className="wall-school-kid card" data-has-sheet="false" role="group" aria-label={`${name}: no school sheet available`} key={person.id}>
-                  <PersonMark shape="avatar" id={person.id} glyph={name.slice(0, 1)} />
-                  <span className="wall-school-kid-name">{name}</span>
-                  <span className="wall-school-kid-count no-sheet">No school sheet available</span>
+                <div className="card wall-school-kid" data-has-sheet="false" role="group" aria-label={`${name}: no school sheet available`} key={person.id}>
+                  <span className="wall-school-kid-head">
+                    <TaskPersonMark id={person.id} name={name} size={56} />
+                    <span className="wall-school-kid-name">{name}</span>
+                    <span className="wall-school-kid-count no-sheet">No school sheet available</span>
+                  </span>
                 </div>
               );
             }
@@ -94,19 +97,21 @@ export function WallSchool({
               <button
                 type="button"
                 key={person.id}
-                className="wall-school-kid card"
+                className="card wall-school-kid"
                 data-has-sheet="true"
                 aria-label={`${name}: ${left} left of ${one.cells_total} this week. Open schoolwork with your PIN`}
                 onClick={() => { setChosen(one.student.id); setPin(''); setProblem(null); setSheet(null); }}
               >
-                <PersonMark shape="avatar" id={one.student.id} glyph={name.slice(0, 1)} />
-                <span className="wall-school-kid-name">{name}</span>
-                <span className="wall-school-kid-count">
-                  {one.cells_total === 0
-                    ? 'no schoolwork this week'
-                    : left === 0
-                      ? <span className="all-done">all done this week!</span>
-                      : <><b>{left} left</b><small>of {one.cells_total} this week</small></>}
+                <span className="wall-school-kid-head">
+                  <TaskPersonMark id={one.student.id} name={name} size={56} />
+                  <span className="wall-school-kid-name">{name}</span>
+                  <span className="wall-school-kid-count">
+                    {one.cells_total === 0
+                      ? 'no schoolwork this week'
+                      : left === 0
+                        ? <span className="all-done">all done this week!</span>
+                        : <><b>{left} left</b><small>of {one.cells_total} this week</small></>}
+                  </span>
                 </span>
                 <span className="wall-school-kid-open">Tap my face to open ›</span>
               </button>
