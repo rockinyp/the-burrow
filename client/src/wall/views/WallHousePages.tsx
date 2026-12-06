@@ -371,8 +371,14 @@ export function WallHousePages({ panel, reload, onHome }: {
       gate: shownDoors?.gate ?? null,
     });
     try {
-      await fetch('/api/panel/m/map/house/garage', { method: 'POST' });
-    } catch { /* the polls tell the truth either way */ }
+      // A refused command must wake the button at once: the house never moves
+      // the door, so no poll would ever report the arrival the wake waits
+      // for — the heading would stick until the safety wake (2026-12-06,
+      // the silent not_allowed refusal).
+      const res = await fetch('/api/panel/m/map/house/garage', { method: 'POST' });
+      const answer = await res.json() as { ok?: boolean } | null;
+      if (!answer?.ok) setPending(null);
+    } catch { setPending(null); /* the polls tell the truth either way */ }
     void api.panelHouseDoors().then((heard) => setDoors(heard)).catch(() => {});
     await reload();
   };
