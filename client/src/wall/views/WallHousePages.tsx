@@ -12,8 +12,8 @@
  */
 import { useEffect, useState } from 'react';
 import { api, type GroceryPanelState, type HouseDoors } from '../../api.ts';
-import { usePat } from '../pat/Pat.tsx';
 import { usePatButton, PatButtonView } from '../pat/Pat.tsx';
+import { useWallPeople } from '../people/faces.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
 import { GarageDrawing, GateDrawing, type DoorPhase } from '../house/drawings.tsx';
 import type { WallPanel } from '../contract.ts';
@@ -85,14 +85,24 @@ export function GateCard({ doors, onTap }: { doors: HouseDoors | null | undefine
   );
 }
 
-export function GroceryListCard({ items, removed, onRemove, onClear, clearing }: {
+export function GroceryListCard({ items, removed, onRemove, onClear, clearing, people }: {
   items: readonly { id: string; name: string; qty_note: string | null; who?: string | null; created_at?: string | null; image?: string | null }[];
   removed: ReadonlySet<string>;
   onRemove: (id: string) => void;
   onClear: () => void;
   clearing: boolean;
+  people: readonly { id: string; name: string; names: string[]; face: string | null }[];
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  // The asker's face, as the agreed design draws it: the row's right side
+  // carries their photo (or their letter), their name, and when they asked.
+  const faceFor = (who: string | null | undefined) => {
+    if (!who) return null;
+    const low = who.toLowerCase();
+    return people.find(
+      (p) => p.name.toLowerCase() === low || p.names.some((n) => n.toLowerCase() === low),
+    ) ?? null;
+  };
   return (
     <section className="house-card house-groceries" aria-label="This week's cart">
       <h2>This Week&rsquo;s Cart</h2>
@@ -104,6 +114,7 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
             const when = item.created_at
               ? new Date(item.created_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
               : null;
+            const asker = faceFor(item.who);
             return (
               <div className={`house-row${isRemoved ? ' is-removed' : ''}`} key={item.id}>
                 {item.image
@@ -111,16 +122,25 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
                   : <span className="house-jar" aria-hidden="true">▣</span>}
                 <span className="house-item">
                   {item.name}{item.qty_note ? <small> · {item.qty_note}</small> : null}
-                  <small className="house-who">
-                    {isRemoved
-                      ? 'take it out of the Kroger app'
-                      : [item.who ?? 'someone', when].filter(Boolean).join(' · ')}
-                  </small>
                 </span>
-                {!isRemoved && (
-                  <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
-                    onClick={() => { onRemove(item.id); }}>✕</button>
-                )}
+                <span className="house-row-right">
+                  <span className="house-who">
+                    <span className="house-who-face" aria-hidden="true">
+                      {asker?.face
+                        ? <img src={asker.face} alt="" loading="lazy" />
+                        : (item.who ?? '?').slice(0, 1).toLocaleUpperCase('en-US')}
+                    </span>
+                    <span className="house-who-words">
+                      {isRemoved
+                        ? 'take it out of the Kroger app'
+                        : [asker?.name ?? item.who ?? 'someone', when].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  {!isRemoved && (
+                    <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
+                      onClick={() => { onRemove(item.id); }}>✕</button>
+                  )}
+                </span>
               </div>
             );
           })}
@@ -140,34 +160,53 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing }:
 }
 
 export function BobCard({ people, speaker, onSpeaker }: {
-  people?: readonly { id: string; name: string; glyph: string }[];
+  people: readonly { id: string; name: string; names: string[]; face: string | null }[];
   speaker?: string;
-  onSpeaker: (name: string) => void;
+  onSpeaker: (name: string) => Promise<void> | void;
 }) {
   const { state, toggle } = usePatButton();
-  // The same door the dock carries — round orb, slow pulse, her status line —
-  // wearing the groceries page's own word: Ask Bob (Tim, 2026-12-06).
+  // Tim's flow (2026-12-06): tap Ask Bob, pick your face, then Bob listens —
+  // one decision at the door, and the wall remembers the asker.
+  const [picking, setPicking] = useState(false);
+  const pick = async (name: string | null) => {
+    setPicking(false);
+    if (name) await onSpeaker(name);
+    toggle();
+  };
   return (
     <section className="house-card house-bob-card" aria-label="Ask Bob">
       <h2>Ask Bob</h2>
-      <div className="house-faces" aria-label="Who's talking">
-        {(people ?? []).map((person) => (
-          <button type="button" key={person.id}
-            className={`house-face${speaker === person.name ? ' is-speaking' : ''}`}
-            aria-pressed={speaker === person.name}
-            aria-label={`${person.name} is talking`}
-            onClick={() => { onSpeaker(person.name); }}>
-            <span aria-hidden="true">{person.glyph}</span>
-            <small>{person.name}</small>
+      {picking ? (
+        <div className="house-picker" role="dialog" aria-label="Who's asking Bob?">
+          <p className="house-picker-words">Who&rsquo;s asking?</p>
+          <div className="house-faces">
+            {people.map((person) => (
+              <button type="button" key={person.id}
+                className={`house-face${speaker === person.name ? ' is-speaking' : ''}`}
+                aria-label={`${person.name} is asking`}
+                onClick={() => { void pick(person.name); }}>
+                <span className="house-who-face is-big" aria-hidden="true">
+                  {person.face
+                    ? <img src={person.face} alt="" loading="lazy" />
+                    : person.name.slice(0, 1).toLocaleUpperCase('en-US')}
+                </span>
+                <small>{person.name}</small>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="house-picker-skip"
+            onClick={() => { void pick(null); }}>
+            Just listen{speaker ? ` (as ${speaker})` : ''}
           </button>
-        ))}
-      </div>
-      <p className="house-speaking">
-        {speaker
-          ? <>Talking to Bob as <strong>{speaker}</strong>.</>
-          : <>Tap a face so Bob knows who&rsquo;s asking.</>}
-      </p>
-      <PatButtonView state={state} onTap={toggle} label="Ask Bob" />
+        </div>
+      ) : (
+        <>
+          {speaker && (
+            <p className="house-speaking">Last to ask: <strong>{speaker}</strong></p>
+          )}
+          <PatButtonView state={state} onTap={() => { setPicking(true); }} label="Ask Bob" />
+        </>
+      )}
     </section>
   );
 }
@@ -178,6 +217,9 @@ export function WallHousePages({ panel, reload, onHome }: {
   onHome: () => void;
 }) {
   const [page, setPage] = useState('groceries');
+  // The family with their chosen faces — the same photos the wall's people
+  // system draws everywhere else (faces.tsx, lane C).
+  const people = useWallPeople();
 
   // The doors as the wall last heard them, and where a tapped door is on its
   // way to. The house says `opening`/`closing` only while a door truly moves,
@@ -282,10 +324,10 @@ export function WallHousePages({ panel, reload, onHome }: {
       <WallViewBar door="house" onHome={onHome} pages={HOUSE_PAGES} page={page} onPage={setPage} />
       <div className="wall-view-body wall-house-body" hidden={page !== 'groceries'}>
         <div className="house-groceries-grid">
-          <GroceryListCard items={grocery?.items ?? []} removed={removed}
+          <GroceryListCard items={grocery?.items ?? []} removed={removed} people={people}
             onRemove={(id) => { void removeItem(id); }} onClear={() => { void clearList(); }} clearing={clearing} />
-          <BobCard people={grocery?.people} speaker={grocery?.speaker}
-            onSpeaker={(name) => { void setSpeaker(name); }} />
+          <BobCard people={people} speaker={grocery?.speaker}
+            onSpeaker={(name) => setSpeaker(name)} />
         </div>
       </div>
       <div className="wall-view-body wall-house-body" hidden={page !== 'controls'}>

@@ -138,12 +138,47 @@
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  border: 1.5px solid var(--line-soft, #d9c48f);
+  border: 1.5px solid var(--line-soft);
   border-radius: 8px;
-  background: var(--surface-2, #f0e4c9);
+  background: var(--surface-2);
 }
-.house-row .house-item { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.house-row .house-item small { color: var(--ink-2, #5c5340); font-size: 16px; }
+.house-row .house-item {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* The agreed row design (mockup, Tim 2026-12-05): the item on the left, the
+   asker — their photo, their name, and when — on the right, beside the ✕. */
+.house-row-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+}
+.house-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.house-who-words { font-size: 16px; color: var(--ink-2); }
+.house-who-face {
+  flex: none;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1;
+}
+.house-who-face.is-big { width: 76px; height: 76px; font-size: 34px; }
+.house-who-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* The product's own picture, where the list row would otherwise show the jar. */
 .house-item-image {
   flex: 0 0 auto;
@@ -153,17 +188,16 @@
   background: var(--surface, #f8f0de);
   object-fit: contain;
 }
-.house-who { opacity: .85; }
-/* A row taken off the list: red strike, and the warning that the Kroger
-   cart itself still holds it — Dana takes it out at checkout. */
+/* A row taken off the list: red strike on the item, and the asker's spot
+   carries the warning that the Kroger cart itself still holds it — Dana
+   takes it out at checkout. */
 .house-row.is-removed .house-item {
   text-decoration: line-through;
-  color: var(--accent, #8e2b2b);
+  color: var(--accent);
 }
-.house-row.is-removed .house-item small {
-  color: var(--accent, #8e2b2b);
+.house-row.is-removed .house-who-words {
+  color: var(--accent);
   font-weight: 600;
-  text-decoration: none;
 }
 .house-remove {
   flex: 0 0 auto;
@@ -222,36 +256,53 @@
   padding: 22px 26px;
   flex: 1 1 auto;
 }
-/* The face strip: who's talking. Tap a face and the wall remembers it, so
-   Bob's adds carry the asker's name. */
+/* WHO'S ASKING (Tim, 2026-12-06): tap Ask Bob and the picker opens — the
+   family's chosen faces, lane C's photos — pick one and Bob listens, the
+   wall remembering the asker for his adds. */
+.house-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 2px;
+}
+.house-picker-words {
+  font-size: 22px;
+  color: var(--ink);
+}
 .house-faces {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
   justify-content: center;
-  margin-top: 10px;
 }
 .house-face {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  width: 84px;
-  padding: 10px 6px 8px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 12px 10px;
+  border-radius: 14px;
   border: 2px solid var(--line-soft);
   background: var(--surface-2);
   font: inherit;
 }
-.house-face span { font-size: 34px; line-height: 1; }
-.house-face small { font-size: 15px; color: var(--ink-2); }
+.house-face small { font-size: 17px; color: var(--ink-2); }
 .house-face.is-speaking {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .house-face.is-speaking small { color: var(--accent); font-weight: 600; }
+.house-picker-skip {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink-2);
+  text-decoration: underline;
+}
 .house-speaking {
-  margin: 12px 0 0;
+  margin: 4px 0 0;
   text-align: center;
   font-size: 18px;
   color: var(--ink-2);
