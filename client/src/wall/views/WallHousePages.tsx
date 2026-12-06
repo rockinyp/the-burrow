@@ -94,6 +94,9 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
   people: readonly { id: string; name: string; names: string[]; face: string | null }[];
 }) {
   const [confirmClear, setConfirmClear] = useState(false);
+  // The ✕ asks first (Tim, 2026-12-06): the Kroger cart itself keeps the item,
+  // so taking it off the list is a word to the family, not a whim.
+  const [confirming, setConfirming] = useState<string | null>(null);
   // The asker's face, as the agreed design draws it: the row's right side
   // carries their photo (or their letter), their name, and when they asked.
   const faceFor = (who: string | null | undefined) => {
@@ -137,8 +140,30 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
                     </span>
                   </span>
                   {!isRemoved && (
-                    <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
-                      onClick={() => { onRemove(item.id); }}>✕</button>
+                    confirming === item.id ? (
+                      <span className="house-remove-confirm" role="alertdialog"
+                        aria-label={`Remove ${item.name} from the list?`}>
+                        <span className="house-remove-ask">Remove this item from the list?</span>
+                        <span className="house-remove-sub">
+                          It&rsquo;s already been added to the Kroger cart, so remove it only if it&rsquo;s
+                          already been purchased or removed from the Kroger cart.
+                        </span>
+                        <span className="house-remove-buttons">
+                          <button type="button" className="house-remove-yes"
+                            aria-label={`Confirm removing ${item.name}`}
+                            onClick={() => { setConfirming(null); onRemove(item.id); }}>
+                            Yes, remove it
+                          </button>
+                          <button type="button" className="house-remove-no"
+                            onClick={() => { setConfirming(null); }}>
+                            Keep it
+                          </button>
+                        </span>
+                      </span>
+                    ) : (
+                      <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
+                        onClick={() => { setConfirming(item.id); }}>✕</button>
+                    )
                   )}
                 </span>
               </div>
@@ -159,10 +184,13 @@ export function GroceryListCard({ items, removed, onRemove, onClear, clearing, p
   );
 }
 
-export function BobCard({ people, speaker, onSpeaker }: {
+export function BobCard({ people, speaker, onSpeaker, common }: {
   people: readonly { id: string; name: string; names: string[]; face: string | null }[];
   speaker?: string;
   onSpeaker: (name: string) => Promise<void> | void;
+  /** Commonly asked items, the agreed design's short sheet under the door.
+      Empty for now — the wall has not learned what the family asks for yet. */
+  common?: readonly string[];
 }) {
   const { state, toggle } = usePatButton();
   // Tim's flow (2026-12-06): tap Ask Bob, pick your face, then Bob listens —
@@ -175,7 +203,6 @@ export function BobCard({ people, speaker, onSpeaker }: {
   };
   return (
     <section className="house-card house-bob-card" aria-label="Ask Bob">
-      <h2>Ask Bob</h2>
       {picking ? (
         <div className="house-picker" role="dialog" aria-label="Who's asking Bob?">
           <p className="house-picker-words">Who&rsquo;s asking?</p>
@@ -201,10 +228,13 @@ export function BobCard({ people, speaker, onSpeaker }: {
         </div>
       ) : (
         <>
-          {speaker && (
-            <p className="house-speaking">Last to ask: <strong>{speaker}</strong></p>
-          )}
           <PatButtonView state={state} onTap={() => { setPicking(true); }} label="Ask Bob" />
+          <div className="house-common" aria-label="Commonly asked">
+            <h3>Commonly asked</h3>
+            {(common ?? []).length === 0
+              ? <p className="house-common-empty">Nothing yet — what the family asks for will gather here.</p>
+              : <ul>{(common ?? []).map((thing) => <li key={thing}>{thing}</li>)}</ul>}
+          </div>
         </>
       )}
     </section>
