@@ -4,16 +4,17 @@
  * driveway gate). The same bar FAMILY carries, so a page is one tap away and
  * neither page scrolls (ISC-2).
  *
- * The drawings carry their state in themselves — a door is down or rolled
- * inside, a gate's leaves meet in the middle or swing back — and a tap
- * sleeps ten seconds while anything moves, so nobody double-fires the
- * opener (Tim's rule, 2026-12-05).
+ * The drawings carry their state in themselves and MOVE between them, and a
+ * button sleeps exactly as long as the door does: the wall polls the house
+ * while it reads opening or closing, and the button wakes the moment the
+ * house says the door has come to rest — no counted seconds (Tim's rule,
+ * 2026-12-05).
  */
-import { useEffect, useRef, useState } from 'react';
-import { api, type HouseDoors, type GroceryPanelState } from '../../api.ts';
+import { useEffect, useState } from 'react';
+import { api, type GroceryPanelState, type HouseDoors } from '../../api.ts';
 import { usePat } from '../pat/Pat.tsx';
 import { WallViewBar, type WallPage } from './WallViewBar.tsx';
-import { GarageDrawing, GateDrawing } from '../house/drawings.tsx';
+import { GarageDrawing, GateDrawing, type DoorPhase } from '../house/drawings.tsx';
 import type { WallPanel } from '../contract.ts';
 import '../house/wall-house.css';
 
@@ -22,59 +23,71 @@ export const HOUSE_PAGES: readonly WallPage[] = [
   { id: 'controls', label: 'Controls' },
 ];
 
-/** While a door moves, the button sleeps this long (Tim's rule). */
-export const HOUSE_MOVE_SLEEP_MS = 10_000;
+/** While a door moves, the wall asks the house this often. */
+export const HOUSE_MOVING_POLL_MS = 2_000;
 
-const GARAGE_WORDS: Record<string, string> = {
+const DOOR_WORDS: Record<string, string> = {
   open: 'OPEN',
   closed: 'CLOSED',
   opening: 'OPENING',
   closing: 'CLOSING',
 };
 
-export function GarageCard({ doors, moving, onTap }: { doors: HouseDoors | null | undefined; moving: boolean; onTap: () => void }) {
+function moving(state: string | undefined): boolean {
+  return state === 'opening' || state === 'closing';
+}
+
+export function GarageCard({ doors, onTap }: { doors: HouseDoors | null | undefined; onTap: () => void }) {
   const garage = doors?.garage ?? null;
-  const word = garage ? GARAGE_WORDS[garage.state] ?? garage.state : null;
-  const opening = garage !== null && (garage.state === 'open' || garage.state === 'opening');
+  const phase = (garage?.state ?? 'closed') as DoorPhase;
+  const busy = moving(garage?.state);
   return (
     <section className="house-card" aria-label="The garage door">
-      <p className="house-kicker">The garage · Aladdin Connect</p>
       <h2>The Garage Door</h2>
       <p className="house-status">
-        {garage ? <><span className="house-dot" /> <strong>{word}</strong></> : <><span className="house-dot is-hollow" /> <strong>NOT ANSWERING</strong></>}
+        {garage
+          ? <><span className="house-dot" /> <strong>{DOOR_WORDS[garage.state] ?? garage.state}</strong></>
+          : <><span className="house-dot is-hollow" /> <strong>NOT ANSWERING</strong></>}
       </p>
-      <div className="house-drawing-frame"><GarageDrawing open={Boolean(opening)} /></div>
-      <button type="button" className="house-action" disabled={moving} onClick={onTap}>
-        {moving ? 'moving — the button sleeps' : garage ? (opening ? 'Tap to close' : 'Tap to open') : 'Tap to open'}
+      <div className="house-drawing-frame"><GarageDrawing phase={phase} /></div>
+      <button type="button" className="house-action" disabled={!garage || busy} onClick={onTap}>
+        {busy
+          ? (garage!.state === 'opening' ? 'Now opening ↑' : 'Now closing ↓')
+          : !garage
+            ? 'The house is not answering'
+            : garage.state === 'open' ? 'Tap to close' : 'Tap to open'}
       </button>
-      <p className="house-foot">A tap starts it moving, the drawing shows which way it is — and the button sleeps ten seconds so nobody double-fires the opener.</p>
     </section>
   );
 }
 
-export function GateCard({ doors, moving, onTap }: { doors: HouseDoors | null | undefined; moving: boolean; onTap: () => void }) {
+export function GateCard({ doors, onTap }: { doors: HouseDoors | null | undefined; onTap: () => void }) {
   const gate = doors?.gate ?? null;
-  const opening = gate !== null && (gate.state === 'open' || gate.state === 'opening');
+  const busy = moving(gate?.state);
+  const open = gate?.state === 'open' || gate?.state === 'opening';
   return (
     <section className="house-card" aria-label="The driveway gate">
-      <p className="house-kicker">The driveway · ratgdo (coming)</p>
       <h2>The Driveway Gate</h2>
       <p className="house-status">
-        {gate ? <><span className="house-dot" /> <strong>{GARAGE_WORDS[gate.state] ?? gate.state}</strong></> : <><span className="house-dot is-hollow" /> <strong>NOT WIRED YET</strong></>}
+        {gate
+          ? <><span className="house-dot" /> <strong>{DOOR_WORDS[gate.state] ?? gate.state}</strong></>
+          : <><span className="house-dot is-hollow" /> <strong>NOT WIRED YET</strong></>}
       </p>
-      <div className="house-drawing-frame"><GateDrawing open={Boolean(opening)} /></div>
-      <button type="button" className="house-action is-asleep" disabled={!gate || moving} onClick={onTap}>
-        {gate ? (moving ? 'moving — the button sleeps' : opening ? 'Tap to close' : 'Tap to open') : 'Tap to open'}
+      <div className="house-drawing-frame"><GateDrawing open={Boolean(open)} /></div>
+      <button type="button" className="house-action is-asleep" disabled={!gate || busy} onClick={onTap}>
+        {busy
+          ? (gate!.state === 'opening' ? 'Now opening ↑' : 'Now closing ↓')
+          : !gate
+            ? 'Tap to open'
+            : gate.state === 'open' ? 'Tap to close' : 'Tap to open'}
       </button>
-      <p className="house-foot">The gate operator has no wire-free way in yet — the ratgdo board lights this up once it&rsquo;s wired. Until then the button stays asleep.</p>
     </section>
   );
 }
 
-export function GroceryListCard({ items, dinner }: { items: readonly { id: string; name: string; qty_note: string | null }[]; dinner?: unknown }) {
+export function GroceryListCard({ items }: { items: readonly { id: string; name: string; qty_note: string | null }[] }) {
   return (
     <section className="house-card house-groceries" aria-label="This week's cart">
-      <p className="house-kicker">Kroger · the week&rsquo;s list</p>
       <h2>This Week&rsquo;s Cart</h2>
       <div className="house-list">
         {items.length === 0
@@ -86,7 +99,6 @@ export function GroceryListCard({ items, dinner }: { items: readonly { id: strin
             </div>
           ))}
       </div>
-      <p className="house-foot">Everything anyone asks Bob lands here as it goes in the family&rsquo;s Kroger cart. A wrong add stays on the list, in red, until someone takes it out of the real cart.</p>
     </section>
   );
 }
@@ -111,24 +123,35 @@ export function BobCard() {
           <span className="house-bob-t2">&ldquo;Bob, we&rsquo;re out of Cheerios.&rdquo;</span>
         </span>
       </button>
-      <p className="house-foot">Same Bob as the front page: tap and talk, the same listening and thinking cards, the same soft pulsing edge — and the item flies onto the list.</p>
     </section>
   );
 }
 
 export function WallHousePages({ panel, reload, onHome }: {
   panel: WallPanel;
-  reload: () => Promise<unknown>;
+  reload: () => Promise<void>;
   onHome: () => void;
 }) {
   const [page, setPage] = useState('groceries');
-  const [moving, setMoving] = useState(false);
-  const sleep = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (sleep.current) clearTimeout(sleep.current); }, []);
 
-  const doors = panel.blocks.map?.house;
-  // The grocery items are the module's own login-free read, not the panel
-  // block (the block carries the count and tonight's dinner only).
+  // The doors as the wall last heard them. It asks on its own (and again
+  // every couple of seconds while one moves) instead of waiting for the
+  // panel's slower answers, so a button wakes the moment the house says the
+  // door has come to rest.
+  const [doors, setDoors] = useState<HouseDoors | null>(null);
+  const shownDoors = doors ?? panel.blocks.map?.house ?? null;
+  const phase = shownDoors?.garage?.state;
+
+  useEffect(() => {
+    let live = true;
+    const read = () => void api.panelHouseDoors().then((next) => { if (live) setDoors(next); }).catch(() => {});
+    read();
+    // While a door moves, keep asking; nothing else spends the ask.
+    const timer = phase === 'opening' || phase === 'closing' ? setInterval(read, HOUSE_MOVING_POLL_MS) : null;
+    return () => { live = false; if (timer) clearInterval(timer); };
+    // The phase is what the interval follows; the panel is only the first guess.
+  }, [phase, panel]);
+
   const [grocery, setGrocery] = useState<GroceryPanelState | null>(null);
   useEffect(() => {
     let live = true;
@@ -137,14 +160,11 @@ export function WallHousePages({ panel, reload, onHome }: {
   }, [panel]);
 
   const tapGarage = async () => {
-    if (moving) return;
-    setMoving(true);
-    try {
-      await fetch('/api/panel/m/map/house/garage', { method: 'POST' });
-      await reload();
-    } finally {
-      sleep.current = setTimeout(() => setMoving(false), HOUSE_MOVE_SLEEP_MS);
-    }
+    const next = await fetch('/api/panel/m/map/house/garage', { method: 'POST' })
+      .then((res) => res.json() as Promise<{ doors?: HouseDoors }>)
+      .catch(() => null);
+    if (next?.doors) setDoors(next.doors);
+    await reload();
   };
 
   return (
@@ -152,14 +172,14 @@ export function WallHousePages({ panel, reload, onHome }: {
       <WallViewBar door="house" onHome={onHome} pages={HOUSE_PAGES} page={page} onPage={setPage} />
       <div className="wall-view-body wall-house-body" hidden={page !== 'groceries'}>
         <div className="house-groceries-grid">
-          <GroceryListCard items={grocery?.items ?? []} dinner={panel.blocks.grocery?.dinner} />
+          <GroceryListCard items={grocery?.items ?? []} />
           <BobCard />
         </div>
       </div>
       <div className="wall-view-body wall-house-body" hidden={page !== 'controls'}>
         <div className="house-controls-grid">
-          <GarageCard doors={doors} moving={moving} onTap={() => { void tapGarage(); }} />
-          <GateCard doors={doors} moving={moving} onTap={() => {}} />
+          <GarageCard doors={shownDoors} onTap={() => { void tapGarage(); }} />
+          <GateCard doors={shownDoors} onTap={() => {}} />
         </div>
       </div>
     </div>

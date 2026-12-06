@@ -27,12 +27,6 @@
   padding: 24px 28px;
   min-height: 0;
 }
-.house-kicker {
-  font-size: 15px;
-  letter-spacing: .26em;
-  text-transform: uppercase;
-  color: var(--gold-ink);
-}
 .house-card h2 { font-size: 34px; font-weight: 600; margin-top: 6px; }
 .house-status {
   display: flex;
@@ -48,7 +42,8 @@
 }
 .house-dot.is-hollow { background-color: transparent; border-color: var(--gold); }
 
-/* The drawing fills the card's middle without overflowing it. */
+/* The drawing fills the card's middle without overflowing it, and sits
+   centered in its card (the viewBox is the building, nothing beside it). */
 .house-drawing-frame {
   flex: 1;
   min-height: 0;
@@ -59,16 +54,23 @@
 }
 .house-drawing { width: 100%; height: 100%; }
 
-/* The door and the gate cross-fade between their states on the wall's own
-   timing — nothing jumps, nothing scrolls. */
-.house-door-shut, .house-door-open,
+/* The garage's door rolls inside: the dark opening grows from the ground up
+   over the drawn door (2.6 s, the wall's own easing) and shrinks back as the
+   door comes down. The gate cross-fades between its leaves. */
+.house-door-open > rect {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: scaleY(0);
+  transition: transform 2600ms var(--ease-in-out, cubic-bezier(.45, 0, .25, 1));
+}
+.house-door-open.is-open > rect { transform: scaleY(1); }
 .house-gate-shut, .house-gate-open {
   transition: opacity var(--motion-slow, 240ms) var(--ease-out, ease-out);
   opacity: 1;
 }
-.house-door-open, .house-gate-open { opacity: 0; }
-.house-door-shut.is-open, .house-gate-shut.is-open { opacity: 0; }
-.house-door-open.is-open, .house-gate-open.is-open { opacity: 1; }
+.house-gate-open { opacity: 0; }
+.house-gate-shut.is-open { opacity: 0; }
+.house-gate-open.is-open { opacity: 1; }
 
 /* The big action, and its sleeping twin. */
 .house-action {
@@ -89,7 +91,6 @@
   border-color: var(--line-soft);
   box-shadow: none;
 }
-.house-foot { margin-top: 12px; font-size: 17px; color: var(--ink-2); }
 
 /* GROCERIES */
 .house-list { flex: 1; min-height: 0; overflow: clip; margin-top: 14px; }
