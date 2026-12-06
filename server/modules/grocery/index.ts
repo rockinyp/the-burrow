@@ -34,7 +34,19 @@ type GroceryPanelItem = {
   id: string;
   name: string;
   qty_note: string | null;
+  /** Who asked for it, in the wall's own words ("Dana", "Bob (voice)").
+      Optional so the demo items keep their shape. */
+  who?: string | null;
+  /** When it landed, ISO. */
+  created_at?: string | null;
 };
+
+/** The panel's word for who asked: a name from Bob's lane, 40 chars of it. */
+function whoName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const name = value.trim().slice(0, 40);
+  return name.length > 0 ? name : null;
+}
 
 export function norm(name: string): string {
   return name.toLowerCase().trim().replace(/\s+/g, ' ');
@@ -189,8 +201,11 @@ function panel(ctx: ViewCtx) {
 function panelItems(db: DB): GroceryPanelItem[] {
   const rows = db
     .query<GroceryPanelItem, []>(
-      `SELECT id, name, qty_note FROM grocery_items
-        WHERE state = 'active' ORDER BY created_at, id`,
+      `SELECT i.id, i.name, i.qty_note, i.created_at,
+              COALESCE(i.who, u.name, i.added_by) AS who
+         FROM grocery_items i
+         LEFT JOIN users u ON u.id = i.added_by
+        WHERE i.state = 'active' ORDER BY i.created_at, i.id`,
     )
     .all();
   if (rows.length === 0 && isDemoMode()) {
@@ -208,8 +223,11 @@ function panelState(db: DB) {
 function panelItem(db: DB, id: string): GroceryPanelItem {
   return db
     .query<GroceryPanelItem, [string]>(
-      `SELECT id, name, qty_note FROM grocery_items
-        WHERE id = ? AND state = 'active'`,
+      `SELECT i.id, i.name, i.qty_note, i.created_at,
+              COALESCE(i.who, u.name, i.added_by) AS who
+         FROM grocery_items i
+         LEFT JOIN users u ON u.id = i.added_by
+        WHERE i.id = ? AND i.state = 'active'`,
     )
     .get(id)!;
 }
@@ -249,6 +267,7 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
     const name = itemName(body.name);
     const normName = norm(name);
     const note = qtyNote(body.qty_note);
+    const who = whoName(body.who);
     const createdAt = now();
 
     const item = ctx.db.transaction(() => {
@@ -260,21 +279,60 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
         )
         .get(normName);
       if (existing) {
-        auditPanel(ctx.db, 'grocery.panel.item.bump', existing.id, {});
+        auditPanel(ctx.db, 'grocery.panel.item.bump', existing.id, { who });
         return panelItem(ctx.db, existing.id);
       }
 
       const id = rid('gri');
       ctx.db.query(
         `INSERT INTO grocery_items
-           (id, name, norm_name, qty_note, state, added_by, created_at, resolved_at)
-         VALUES (?, ?, ?, ?, 'active', NULL, ?, NULL)`,
-      ).run(id, name, normName, note, createdAt);
-      auditPanel(ctx.db, 'grocery.panel.item.add', id, {});
+           (id, name, norm_name, qty_note, state, added_by, created_at, resolved_at, who)
+         VALUES (?, ?, ?, ?, 'active', NULL, ?, NULL, ?)`,
+      ).run(id, name, normName, note, createdAt, who);
+      auditPanel(ctx.db, 'grocery.panel.item.add', id, { who });
       return panelItem(ctx.db, id);
     }).immediate();
 
     return json(item);
+  }
+
+  // Taking one item off the list (an errant add, or someone grabbed it
+  // mid-week): the row resolves. The Kroger cart itself stays — the wall
+  // only ever warns, and Dana trims the cart in the app.
+  if (ctx.method === 'DELETE' && ctx.subPath.startsWith('/items/')) {
+    const id = ctx.subPath.slice('/items/'.length).split('/')[0]!;
+    const hit = ctx.db
+      .query<{ id: string }, [string]>(
+        `SELECT id FROM grocery_items WHERE id = ? AND state = 'active'`,
+      )
+      .get(id);
+    if (!hit) throw notFound('that item is not on the list');
+    ctx.db.query(
+      `UPDATE grocery_items SET state = 'done', resolved_at = ? WHERE id = ?`,
+    ).run(now(), id);
+    auditPanel(ctx.db, 'grocery.panel.item.remove', id, {});
+    return json({ ok: true, id });
+  }
+
+  // Clearing the week: every active row resolves at once (the Friday
+  // rollover, or a manual sweep when the cart was picked up early).
+  if (ctx.method === 'POST' && ctx.subPath === '/clear') {
+    const resolved = ctx.db.transaction(() => {
+      const ids = ctx.db
+        .query<{ id: string }, []>(
+          `SELECT id FROM grocery_items WHERE state = 'active' ORDER BY created_at, id`,
+        )
+        .all();
+      const at = now();
+      for (const { id } of ids) {
+        ctx.db.query(
+          `UPDATE grocery_items SET state = 'done', resolved_at = ? WHERE id = ?`,
+        ).run(at, id);
+      }
+      auditPanel(ctx.db, 'grocery.panel.clear', 'list', { count: ids.length });
+      return ids.length;
+    }).immediate();
+    return json({ ok: true, cleared: resolved });
   }
 
   return null;
@@ -437,6 +495,10 @@ export const grocery: BurrowModule = {
     {
       name: 'grocery/004_dinner_widen.sql',
       sql: readFileSync(join(import.meta.dir, '004_dinner_widen.sql'), 'utf8'),
+    },
+    {
+      name: 'grocery/005_wall_who.sql',
+      sql: readFileSync(join(import.meta.dir, '005_wall_who.sql'), 'utf8'),
     },
   ],
   routes: [

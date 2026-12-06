@@ -124,14 +124,62 @@
 /* GROCERIES */
 .house-list { flex: 1; min-height: 0; overflow: clip; margin-top: 14px; }
 .house-row {
-  display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 14px;
+  display: flex;
   align-items: center;
-  padding: 10px 6px;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 24px;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line-soft, #d9c48f);
+  border-radius: 8px;
+  background: var(--surface-2, #f0e4c9);
 }
+.house-row .house-item { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.house-row .house-item small { color: var(--ink-2, #5c5340); font-size: 16px; }
+.house-who { opacity: .85; }
+/* A row taken off the list: red strike, and the warning that the Kroger
+   cart itself still holds it — Dana takes it out at checkout. */
+.house-row.is-removed .house-item {
+  text-decoration: line-through;
+  color: var(--accent, #8e2b2b);
+}
+.house-row.is-removed .house-item small {
+  color: var(--accent, #8e2b2b);
+  font-weight: 600;
+  text-decoration: none;
+}
+.house-remove {
+  flex: 0 0 auto;
+  width: 44px; height: 44px;
+  border-radius: 999px;
+  border: 2px solid var(--line-soft, #d9c48f);
+  background: transparent;
+  color: var(--ink-2, #5c5340);
+  font-size: 22px;
+  line-height: 1;
+}
+.house-clear {
+  margin-top: 14px;
+  min-height: 58px;
+  border: 2px solid var(--line, #c9a227);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink, #1c2a29);
+  font: inherit; font-size: 20px;
+}
+.house-clear-confirm {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 20px;
+}
+.house-clear-confirm button {
+  min-height: 52px; padding: 0 22px;
+  border-radius: 8px;
+  border: 2px solid var(--accent, #8e2b2b);
+  font: inherit; font-size: 19px;
+}
+.house-clear-yes { background: var(--accent, #8e2b2b); color: var(--surface, #f8f0de); }
+.house-clear-no { background: transparent; color: var(--ink, #1c2a29); border-color: var(--line-soft, #d9c48f); }
 .house-row:last-child { border-bottom: none; }
 .house-jar {
   width: 44px; height: 44px;

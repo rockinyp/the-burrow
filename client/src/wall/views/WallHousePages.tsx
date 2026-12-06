@@ -84,20 +84,54 @@ export function GateCard({ doors, onTap }: { doors: HouseDoors | null | undefine
   );
 }
 
-export function GroceryListCard({ items }: { items: readonly { id: string; name: string; qty_note: string | null }[] }) {
+export function GroceryListCard({ items, removed, onRemove, onClear, clearing }: {
+  items: readonly { id: string; name: string; qty_note: string | null; who?: string | null; created_at?: string | null }[];
+  removed: ReadonlySet<string>;
+  onRemove: (id: string) => void;
+  onClear: () => void;
+  clearing: boolean;
+}) {
+  const [confirmClear, setConfirmClear] = useState(false);
   return (
     <section className="house-card house-groceries" aria-label="This week's cart">
       <h2>This Week&rsquo;s Cart</h2>
       <div className="house-list">
         {items.length === 0
           ? <p className="house-empty">Nothing has been asked for yet this week. Say it to Bob and it lands here.</p>
-          : items.map((item) => (
-            <div className="house-row" key={item.id}>
-              <span className="house-jar" aria-hidden="true">▣</span>
-              <span className="house-item">{item.name}{item.qty_note ? <small> · {item.qty_note}</small> : null}</span>
-            </div>
-          ))}
+          : items.map((item) => {
+            const isRemoved = removed.has(item.id);
+            const when = item.created_at
+              ? new Date(item.created_at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+              : null;
+            return (
+              <div className={`house-row${isRemoved ? ' is-removed' : ''}`} key={item.id}>
+                <span className="house-jar" aria-hidden="true">▣</span>
+                <span className="house-item">
+                  {item.name}{item.qty_note ? <small> · {item.qty_note}</small> : null}
+                  <small className="house-who">
+                    {isRemoved
+                      ? 'take it out of the Kroger app'
+                      : [item.who ?? 'someone', when].filter(Boolean).join(' · ')}
+                  </small>
+                </span>
+                {!isRemoved && (
+                  <button type="button" className="house-remove" aria-label={`Take ${item.name} off the list`}
+                    onClick={() => { onRemove(item.id); }}>✕</button>
+                )}
+              </div>
+            );
+          })}
       </div>
+      {items.length > 0 && (
+        confirmClear
+          ? <div className="house-clear-confirm">
+              <span>Clear the whole list?</span>
+              <button type="button" className="house-clear-yes" disabled={clearing}
+                onClick={() => { setConfirmClear(false); onClear(); }}>Yes, clear it</button>
+              <button type="button" className="house-clear-no" onClick={() => setConfirmClear(false)}>Not yet</button>
+            </div>
+          : <button type="button" className="house-clear" onClick={() => setConfirmClear(true)}>Clear the list</button>
+      )}
     </section>
   );
 }
@@ -177,11 +211,31 @@ export function WallHousePages({ panel, reload, onHome }: {
   }, [pending]);
 
   const [grocery, setGrocery] = useState<GroceryPanelState | null>(null);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const [clearing, setClearing] = useState(false);
+  const readGrocery = () =>
+    void api.panelGroceryState().then((state) => setGrocery(state)).catch(() => {});
   useEffect(() => {
-    let live = true;
-    void api.panelGroceryState().then((state) => { if (live) setGrocery(state); }).catch(() => {});
-    return () => { live = false; };
+    readGrocery();
+    // The panel reload alone re-reads the list; the wall asks on its own.
   }, [panel]);
+
+  // Taking one item off: the row resolves on the server, and stays on the
+  // screen in red — the Kroger cart itself keeps it, so someone has to take
+  // it out in the app (Dana trims at checkout).
+  const removeItem = async (id: string) => {
+    setRemoved((was) => new Set([...was, id]));
+    await fetch(`/api/panel/m/grocery/items/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+    readGrocery();
+  };
+
+  const clearList = async () => {
+    setClearing(true);
+    await fetch('/api/panel/m/grocery/clear', { method: 'POST' }).catch(() => {});
+    setRemoved(new Set());
+    setClearing(false);
+    readGrocery();
+  };
 
   const tapGarage = async () => {
     if (busy || !garage) return;
@@ -205,7 +259,8 @@ export function WallHousePages({ panel, reload, onHome }: {
       <WallViewBar door="house" onHome={onHome} pages={HOUSE_PAGES} page={page} onPage={setPage} />
       <div className="wall-view-body wall-house-body" hidden={page !== 'groceries'}>
         <div className="house-groceries-grid">
-          <GroceryListCard items={grocery?.items ?? []} />
+          <GroceryListCard items={grocery?.items ?? []} removed={removed}
+            onRemove={(id) => { void removeItem(id); }} onClear={() => { void clearList(); }} clearing={clearing} />
           <BobCard />
         </div>
       </div>
