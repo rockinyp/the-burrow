@@ -239,10 +239,10 @@ describe('grocery kitchen panel lane', () => {
     const panel = await body<{
       blocks: { grocery: { needs: number } };
     }>(response);
-    expect(panel.blocks.grocery).toEqual({
-      needs: 1,
-    });
-    expect(Object.keys(panel.blocks.grocery).sort()).toEqual(['needs']);
+    expect(panel.blocks.grocery).toMatchObject({ needs: 1 });
+    // The dinner window rides the block whenever the lane is on (the recipe
+    // sheet's lane, 2026-12): its days carry dishes or none, never names.
+    expect(Object.keys(panel.blocks.grocery).sort()).toEqual(['dinner', 'needs']);
     expect(JSON.stringify(panel.blocks.grocery)).not.toContain('Sam');
     expect(JSON.stringify(panel.blocks.grocery)).not.toContain('Nora');
     expect(JSON.stringify(panel.blocks.grocery)).not.toContain('ordered_by');

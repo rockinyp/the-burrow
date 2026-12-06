@@ -45,6 +45,7 @@ import {
 import { firstPanelAnswer, withLaneFields } from '../../lib/lane-seams.ts';
 import * as timerStart from './timer-start.ts';
 import * as weather from './weather.ts';
+import * as houseDoors from './house-doors.ts';
 import { houseControlRoutes } from './controls.ts';
 import { dinnerControl, dinnerRoute, isDinnerScript } from './dinner.ts';
 import { sonosMembers } from './music.ts';
@@ -1500,6 +1501,16 @@ function panelDevice(db: DB, entityId: unknown): void {
 }
 
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+  // Schmoyer HQ fork: the wall's house doors (the Controls page) read and
+  // command here, before the map's own reads.
+  const doors = await houseDoors.houseDoorsPanelApi(ctx, {
+    client: homeAssistant,
+    current: currentHomeAssistant,
+    inNets,
+    wallNets,
+  });
+  if (doors) return doors;
+
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     const client = await homeAssistant();
     return json(anonymousPanelState(ctx.db, client));
@@ -1867,7 +1878,11 @@ export const map: BurrowModule = {
       ctx.db,
       client,
       ctx.today,
-    ), [['weather', weather, () => weather.panelWeather(ctx.db, client, ctx.today)]]);
+    ), [
+      ['weather', weather, () => weather.panelWeather(ctx.db, client, ctx.today)],
+      // Schmoyer HQ fork: the house's doors, as the Controls page reads them.
+      ['house', houseDoors, () => houseDoors.houseDoorsPanel(client)],
+    ]);
   },
 
   panelApi,

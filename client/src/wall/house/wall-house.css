@@ -1,0 +1,149 @@
+/* THE HOUSE'S TWO PAGES (Schmoyer HQ fork, 2026-12-05): Groceries and
+   Controls, in the wall's own tokens. Neither page scrolls; each card is a
+   printed surface on the ground, with the wall's gold keylines. */
+
+.wall-house-body { display: flex; }
+.wall-house-body > * { flex: 1; min-width: 0; }
+
+/* Two cards side by side, breathing room between. */
+.house-controls-grid, .house-groceries-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  width: 100%;
+  align-items: stretch;
+}
+.house-groceries-grid { grid-template-columns: 1.4fr 1fr; }
+
+/* The card: a printed surface, the wall's shadow. */
+.house-card {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--wall-shade-2, rgba(0, 0, 0, .45));
+  padding: 24px 28px;
+  min-height: 0;
+}
+.house-kicker {
+  font-size: 15px;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.house-card h2 { font-size: 34px; font-weight: 600; margin-top: 6px; }
+.house-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 24px;
+}
+.house-status strong { color: var(--accent-ink); font-weight: 600; }
+.house-dot {
+  width: 16px; height: 16px; border-radius: 999px;
+  border: 2px solid var(--accent-2); background-color: var(--accent-2);
+}
+.house-dot.is-hollow { background-color: transparent; border-color: var(--gold); }
+
+/* The drawing fills the card's middle without overflowing it. */
+.house-drawing-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+}
+.house-drawing { width: 100%; height: 100%; }
+
+/* The door and the gate cross-fade between their states on the wall's own
+   timing — nothing jumps, nothing scrolls. */
+.house-door-shut, .house-door-open,
+.house-gate-shut, .house-gate-open {
+  transition: opacity var(--motion-slow, 240ms) var(--ease-out, ease-out);
+  opacity: 1;
+}
+.house-door-open, .house-gate-open { opacity: 0; }
+.house-door-shut.is-open, .house-gate-shut.is-open { opacity: 0; }
+.house-door-open.is-open, .house-gate-open.is-open { opacity: 1; }
+
+/* The big action, and its sleeping twin. */
+.house-action {
+  margin-top: 14px;
+  min-height: 84px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--surface);
+  font: inherit;
+  font-size: 26px;
+  letter-spacing: .04em;
+  box-shadow: 3px 3px 0 rgba(12, 44, 42, .35);
+}
+.house-action.is-asleep, .house-action:disabled {
+  background-color: var(--surface-3);
+  color: var(--disabled-ink, #5c5340);
+  border-color: var(--line-soft);
+  box-shadow: none;
+}
+.house-foot { margin-top: 12px; font-size: 17px; color: var(--ink-2); }
+
+/* GROCERIES */
+.house-list { flex: 1; min-height: 0; overflow: clip; margin-top: 14px; }
+.house-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 24px;
+}
+.house-row:last-child { border-bottom: none; }
+.house-jar {
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--line-soft);
+  border-radius: 8px;
+  background-color: var(--surface-2);
+  color: var(--gold-ink);
+  font-size: 22px;
+}
+.house-row small { font-size: 18px; color: var(--ink-2); }
+.house-empty { font-size: 22px; color: var(--ink-2); font-style: italic; }
+
+/* BOB, as the front page carries him: the round orb, the slow pulse. */
+.house-bob-btn {
+  margin-top: 18px;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 0 32px;
+  text-align: left;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--surface);
+  font: inherit;
+  box-shadow: 3px 3px 0 rgba(12, 44, 42, .35);
+  animation: house-bob-pulse 3.2s ease-in-out infinite;
+}
+@keyframes house-bob-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(246, 201, 90, 0), 3px 3px 0 rgba(12, 44, 42, .35); }
+  50% { box-shadow: 0 0 0 10px rgba(246, 201, 90, .22), 3px 3px 0 rgba(12, 44, 42, .35); }
+}
+.house-bob-orb {
+  width: 96px; height: 96px; flex: 0 0 auto;
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #fff8dc, #f6c95a 55%, var(--gold));
+  border: 3px solid var(--surface);
+  color: var(--accent);
+}
+.house-bob-orb svg { width: 44px; height: 60px; }
+.house-bob-t1 { display: block; font-size: 28px; letter-spacing: .06em; }
+.house-bob-t2 { display: block; font-size: 18px; margin-top: 4px; font-style: italic; opacity: .85; }

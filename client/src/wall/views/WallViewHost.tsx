@@ -14,8 +14,8 @@ import { api } from '../../api.ts';
 import { WALL_BLOCK_PLACES, type WallAutoViewArgs, type WallDoor, type WallPanel, type WallViewHostProps } from '../contract.ts';
 import { createWallAutoView, type WallAutoView } from './auto-view.ts';
 import { WallDayDoor } from './WallDayDoor.tsx';
-import { shareWallZone, WallFamily } from './WallFamily.tsx';
-import { WallHouse } from './WallHouse.tsx';
+import { WallFamily, shareWallZone } from './WallFamily.tsx';
+import { WallHousePages } from './WallHousePages.tsx';
 import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
 import '../wall-views.css';
@@ -45,8 +45,8 @@ export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, 
       ) : view === 'family' ? (
         <WallFamily panel={panel} panelAsked={panelAsked} reload={reload} onHome={onHome} focusPerson={focusPerson} />
       ) : (
-        // THE HOUSE draws its own bar, so its Home wipes the Map's ink before the board returns (ISC-2).
-        <WallHouse panel={panel} panelAsked={panelAsked} answer={houseAnswer} onHome={onHome} />
+        // THE HOUSE, as Schmoyer HQ carries it (fork): Groceries and Controls, two pages, one bar.
+        <WallHousePages panel={panel} reload={reload} onHome={onHome} />
       )}
     </div>
   );

@@ -787,7 +787,15 @@ export type MapWeather = {
   /** When the house gave the forecast, or null with none; the wall withholds a forecast held over two hours (ISC-32). */
   forecast_at: string | null;
 };
-export type MapPanelBlock = MapLiveState & { weather?: MapWeather };
+export type MapPanelBlock = MapLiveState & { weather?: MapWeather; house?: HouseDoors };
+
+/**
+ * The house's doors as the wall's Controls page draws them (Schmoyer HQ
+ * fork): the garage's Aladdin Connect door, and the gate once a ratgdo
+ * speaks for it. `garage`/`gate` null is the house not holding that door.
+ */
+export type GarageDoorState = { state: 'open' | 'closed' | 'opening' | 'closing'; at: string | null };
+export type HouseDoors = { garage: GarageDoorState | null; gate: GarageDoorState | null };
 export type TrainingMeal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type TrainingTrackerSet = {
   id: string;
@@ -3685,6 +3693,8 @@ export const api = {
     return res.blob();
   },
   panelMapState: () => call<MapPanelBlock>('/api/panel/m/map/state'),
+  /** The house's doors, as the wall's Controls page reads them (Schmoyer HQ fork). */
+  panelHouseDoors: () => call<HouseDoors>('/api/panel/m/map/house/state'),
   /** The wall's memories viewer: every photo of today's stored set. Answers only the wall's own networks; anywhere else it is a 404. */
   panelPensieveMemories: () => call<PensieveWallDay>('/api/panel/m/pensieve/memories'),
   /** One year's whole day for the wall's memories viewer. The wall's own networks only, as the read above. */

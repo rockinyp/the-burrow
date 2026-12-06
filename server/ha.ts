@@ -152,6 +152,8 @@ const ALLOWED_SERVICES = new Map<string, ReadonlySet<string>>([
   ['script', new Set(['turn_on'])],
   ['automation', new Set(['trigger'])],
   ['remote', new Set(['send_command'])],
+  // Schmoyer HQ fork: the garage's Aladdin Connect cover (the wall's Controls page).
+  ['cover', new Set(['open_cover', 'close_cover', 'stop_cover', 'toggle'])],
 ]);
 
 function validServiceData(

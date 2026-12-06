@@ -121,7 +121,9 @@ describe('ISC-196 command answer: THE HOUSE takes the answer to a command the ho
     const page = source('client/src/wall/WallPage.tsx');
     expect(page).toMatch(/setHouseAnswer\(\{ device: entity, at: [a-zA-Z]+\.ask\(\) \}\)/);
     expect(page).toContain('houseAnswer={houseAnswer}');
-    expect(source('client/src/wall/views/WallViewHost.tsx')).toContain('answer={houseAnswer}');
+    // The fork's wall door (2026-12) hosts the Groceries and Controls pages;
+    // the map's own answer lane stays in WallHouse for the portal.
+    expect(source('client/src/wall/views/WallViewHost.tsx')).toContain('WallHousePages panel={panel}');
     expect(source('client/src/wall/views/WallHouse.tsx')).toContain('map.answered(answer.device, answer.at)');
   });
 });

@@ -393,9 +393,13 @@ describe('ISC-13 each block behind a door is on that door', () => {
     expect(checked).toBeGreaterThan(4);
   });
 
-  test('reachable: THE HOUSE with no map says so in words instead of an empty stage', () => {
+  test('reachable: THE HOUSE without a map carries its Groceries and Controls pages', () => {
     const html = render('house');
-    expect(html).toContain('The Map is not on the wall today.');
+    // The fork's door (2026-12): two pages, one bar; with no map block the
+    // pages still open, and the grocery list says so in its own words.
+    expect(html).toContain('data-wall-page="groceries"');
+    expect(html).toContain('data-wall-page="controls"');
+    expect(html).toContain('This Week’s Cart');
   });
 });
 
