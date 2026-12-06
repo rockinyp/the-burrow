@@ -37,10 +37,9 @@ function moving(state: string | undefined): boolean {
   return state === 'opening' || state === 'closing';
 }
 
-export function GarageCard({ doors, onTap }: { doors: HouseDoors | null | undefined; onTap: () => void }) {
+export function GarageCard({ doors, busy, onTap }: { doors: HouseDoors | null | undefined; busy: boolean; onTap: () => void }) {
   const garage = doors?.garage ?? null;
   const phase = (garage?.state ?? 'closed') as DoorPhase;
-  const busy = moving(garage?.state);
   return (
     <section className="house-card" aria-label="The garage door">
       <h2>The Garage Door</h2>
@@ -134,23 +133,48 @@ export function WallHousePages({ panel, reload, onHome }: {
 }) {
   const [page, setPage] = useState('groceries');
 
-  // The doors as the wall last heard them. It asks on its own (and again
-  // every couple of seconds while one moves) instead of waiting for the
-  // panel's slower answers, so a button wakes the moment the house says the
-  // door has come to rest.
+  // The doors as the wall last heard them, and where a tapped door is on its
+  // way to. The house says `opening`/`closing` only while a door truly moves,
+  // and its answers race the tap: the answer that lands the tap's change
+  // carries the state from before it. So the tap names where the door is
+  // headed itself, and the wall keeps asking the house until it says the
+  // door has arrived there — then, and only then, the button wakes.
   const [doors, setDoors] = useState<HouseDoors | null>(null);
-  const shownDoors = doors ?? panel.blocks.map?.house ?? null;
-  const phase = shownDoors?.garage?.state;
+  const [pending, setPending] = useState<'open' | 'closed' | null>(null);
+  const heard = doors ?? panel.blocks.map?.house ?? null;
+  // While a door is on its way, the wall shows where the tap sent it — an
+  // answer carrying the state from before the move never flips the drawing
+  // back mid-travel.
+  const shownDoors = pending !== null && heard
+    ? { ...heard, garage: { ...(heard.garage ?? { state: 'closed' as const, at: null }), state: pending === 'open' ? ('opening' as const) : ('closing' as const) } }
+    : heard;
+  const garage = shownDoors?.garage ?? null;
+  const busy = pending !== null || moving(garage?.state);
 
   useEffect(() => {
     let live = true;
-    const read = () => void api.panelHouseDoors().then((next) => { if (live) setDoors(next); }).catch(() => {});
+    const read = () => void api.panelHouseDoors()
+      .then((next) => {
+        if (!live) return;
+        setDoors(next);
+        // The button wakes only when the door has arrived where the tap
+        // sent it — an answer carrying the state from before the move
+        // (the race the tap named the heading for) keeps it asleep.
+        if (pending !== null && next.garage?.state === pending) setPending(null);
+      })
+      .catch(() => {});
     read();
-    // While a door moves, keep asking; nothing else spends the ask.
-    const timer = phase === 'opening' || phase === 'closing' ? setInterval(read, HOUSE_MOVING_POLL_MS) : null;
+    const timer = busy ? setInterval(read, HOUSE_MOVING_POLL_MS) : null;
     return () => { live = false; if (timer) clearInterval(timer); };
-    // The phase is what the interval follows; the panel is only the first guess.
-  }, [phase, panel]);
+  }, [busy, pending, panel]);
+
+  // A door that never arrives would sleep the button forever: after a
+  // safety minute and a half, it wakes whatever the house said.
+  useEffect(() => {
+    if (pending === null) return;
+    const timer = setTimeout(() => setPending(null), 90_000);
+    return () => clearTimeout(timer);
+  }, [pending]);
 
   const [grocery, setGrocery] = useState<GroceryPanelState | null>(null);
   useEffect(() => {
@@ -160,10 +184,19 @@ export function WallHousePages({ panel, reload, onHome }: {
   }, [panel]);
 
   const tapGarage = async () => {
-    const next = await fetch('/api/panel/m/map/house/garage', { method: 'POST' })
-      .then((res) => res.json() as Promise<{ doors?: HouseDoors }>)
-      .catch(() => null);
-    if (next?.doors) setDoors(next.doors);
+    if (busy || !garage) return;
+    // The tap names where the door is headed before the house can: the
+    // button sleeps and the drawing starts at once, and the polls above
+    // hold it until the door arrives (a safety minute, then it wakes anyway).
+    setPending(garage.state === 'open' ? 'closed' : 'open');
+    setDoors({
+      garage: { state: garage.state === 'open' ? 'closing' : 'opening', at: new Date().toISOString() },
+      gate: shownDoors?.gate ?? null,
+    });
+    try {
+      await fetch('/api/panel/m/map/house/garage', { method: 'POST' });
+    } catch { /* the polls tell the truth either way */ }
+    void api.panelHouseDoors().then((heard) => setDoors(heard)).catch(() => {});
     await reload();
   };
 
@@ -178,7 +211,7 @@ export function WallHousePages({ panel, reload, onHome }: {
       </div>
       <div className="wall-view-body wall-house-body" hidden={page !== 'controls'}>
         <div className="house-controls-grid">
-          <GarageCard doors={shownDoors} onTap={() => { void tapGarage(); }} />
+          <GarageCard doors={shownDoors} busy={busy} onTap={() => { void tapGarage(); }} />
           <GateCard doors={shownDoors} onTap={() => {}} />
         </div>
       </div>
