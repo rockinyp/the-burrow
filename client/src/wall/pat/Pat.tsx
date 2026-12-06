@@ -196,9 +196,11 @@ export function PatButton() {
 
 /** `label` changes only the big word on the button — the dock's door keeps
     "BOB"; the groceries page asks ("Ask Bob", Tim 2026-12-06). */
-export function PatButtonView({ state, onTap, label = 'BOB' }: { state: PatState; onTap: () => void; label?: string }) {
+export function PatButtonView({ state, onTap, label = 'BOB', readyLine }: { state: PatState; onTap: () => void; label?: string; readyLine?: string }) {
   const status = patButtonStatus(state);
-  const line = patButtonLine(state);
+  // The dock's door says she speaks from the pickle jar; the groceries page's
+  // door says where she goes — to Kroger (Tim, 2026-12-06).
+  const line = (status === 'ready' && readyLine) ? readyLine : patButtonLine(state);
   return (
     <button
       type="button"

@@ -256,7 +256,7 @@ export function BobCard({ people, speaker, onSpeaker, common }: {
         </div>
       ) : (
         <>
-          <PatButtonView state={state} onTap={() => { setPicking(true); }} label="Ask Bob" />
+          <PatButtonView state={state} onTap={() => { setPicking(true); }} label="Ask Bob" readyLine="to go to Kroger" />
           <div className="house-common" aria-label="Commonly asked">
             <h3>Commonly asked</h3>
             {(common ?? []).length === 0
