@@ -352,7 +352,7 @@ function keeperLines(
     out.push({
       key: 'keeper-wall',
       icon: 'door',
-      title: 'The kitchen wall',
+      title: 'Panel Settings',
       meta: `${asksWaiting} ${asksWaiting === 1 ? 'ask' : 'asks'} waiting in the shop`,
       href: '/wall-settings/asks',
       slot: 'any',
@@ -394,7 +394,8 @@ export function planDay(input: DayInput): DayPlan {
   const lines: Line[] = [
     breadLine(widgets.devotions, input.bread, input.userId),
     lettersLine(widgets.owlery),
-    versesLine(widgets.scriptorium),
+    // Hidden, not removed (Tim, 2026-12-06): the verses line is off the Today
+    // plan — re-add `versesLine(widgets.scriptorium),` to bring it back.
     copyworkLine(widgets.copywork),
     schoolLine(widgets.school, input.school, input.now),
     prayerLine(widgets.prayer),

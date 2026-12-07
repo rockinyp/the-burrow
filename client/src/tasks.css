@@ -476,3 +476,17 @@
 .tasks-wall-keeper .tasks-picture.btn { min-width: 64px; min-height: 64px; width: 64px; height: 64px; font-size: 22px; }
 .tasks-wall-keeper .tasks-record th { min-width: 68px; }
 .tasks-wall-keeper .tasks-record th[scope='row'] { min-width: 160px; max-width: 220px; }
+
+/* Faces are people, not emoji (Tim, 2026-12-06): a family card wears the
+ * person's real face photo on a gold ring; the glyph span stays as the
+ * no-photo fallback. */
+.tasks-family-face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  display: block;
+}

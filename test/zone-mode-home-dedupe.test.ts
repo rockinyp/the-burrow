@@ -41,10 +41,12 @@ describe('C28 a girl sees each zone once on her home while her countdown runs', 
     expect(zoneHomeSlot('admin', idle)).toBe('card');
   });
 
-  test('the home wires the countdown to the Tasks card, and the card filters only when told', () => {
+  test('zone mode is hidden on the home, not removed: the wiring is retired until it returns (Tim, 2026-12-06)', () => {
     const home = read('client/src/screens/Home.tsx');
-    expect(home).toContain('onGirlCountdown={setZoneCountdown}');
-    expect(home).toContain('hideZones={zoneCountdown}');
+    expect(home).not.toContain('<ZoneHome');
+    expect(home).toContain('hideZones={null}');
+    // The comment that documents how to bring it back stays put.
+    expect(home).toContain('Zone mode is hidden, not removed');
     const tasks = read('client/src/screens/Tasks.tsx');
     expect(tasks).toContain('hideZones?withoutZoneItems(today,hideZones):today');
     expect(tasks).toContain('hideZones=null');

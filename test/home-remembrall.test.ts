@@ -35,11 +35,11 @@ describe('ISC-18 · the Today line shows the sum of her deck list numbers and op
       expect(decks).toHaveLength(2);
       expect(sum).toBeGreaterThan(0);
       expect(widget).toEqual({ mode: 'study', decks: 2, waiting: sum, href: '/remembrall' });
-      const line = [plan.next, ...plan.today].find((item) => item?.key === 'verses')!;
-      expect(line).toMatchObject({ title: 'Remembrall', meta: `${sum} waiting`, href: '/remembrall' });
+      // The verses line is hidden from the Today plan (Tim, 2026-12-06) — the
+      // deck-sum widget still answers, but no line and no door appear.
+      expect([plan.next, ...plan.today].find((item) => item?.key === 'verses')).toBeUndefined();
       const html = renderToStaticMarkup(createElement(HomeUpNext, { plan, go: NOOP }));
-      expect(html).toContain(`${sum} waiting`);
-      expect(html).toContain('data-href="/remembrall"');
+      expect(html).not.toContain('data-href="/remembrall"');
       seen += 1;
       // One answer moves a card out of New (into Learn or out of the day); the line follows the deck list.
       grade(h.db, userId('Maya'), verses.cards[i % 3]!, i % 2 ? 3 : 4, h.now());
@@ -50,15 +50,15 @@ describe('ISC-18 · the Today line shows the sum of her deck list numbers and op
     expect(alex.widget).toEqual({ mode: 'study', decks: 1, waiting: alex.sum, href: '/remembrall' });
   });
 
-  test('with nothing waiting the line folds into Done today, still with its number and its door', async () => {
+  test('with nothing waiting the hidden line stays out of Done today too', async () => {
     const h = taskHouse();
     const { cards } = h.deck('Family Verses', ['Maya'], 1);
     grade(h.db, userId('Maya'), cards[0]!, 4, h.now());
     const { sum, plan } = await both(h, 'Maya');
     expect(sum).toBe(0);
     expect(plan.next).toBeNull();
-    expect(plan.done).toEqual([expect.objectContaining({ key: 'verses', meta: '0 waiting', href: '/remembrall' })]);
-    expect(renderToStaticMarkup(createElement(HomeDoneFold, { plan, go: NOOP }))).toContain('data-href="/remembrall"');
+    expect(plan.done).toEqual([]);
+    expect(renderToStaticMarkup(createElement(HomeDoneFold, { plan, go: NOOP }))).not.toContain('data-href="/remembrall"');
   });
 
   test('no deck, no line; and before the switch the old Today widget is untouched', async () => {
