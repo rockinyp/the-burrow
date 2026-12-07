@@ -1,0 +1,61 @@
+/*
+  The Panel Settings hub (styled 2026-12-06): the section list had no CSS of its
+  own anywhere — it drew as a bare browser list of blue links. This restyles the
+  hub in the burrow's own language (tokens from design/tokens.css): the heading
+  on the ground, one cream door per section, 44px taps, no default link paint.
+*/
+
+.wall-settings { display: grid; gap: var(--sp-4); }
+
+.wall-settings h1 {
+  margin: var(--sp-5) 0 0;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(24px, 6vw, 34px);
+  color: var(--on-bg);
+}
+
+.wall-settings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--page-gutter) var(--sp-6);
+  display: grid;
+  gap: var(--sp-2);
+  max-width: var(--frame-width);
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+
+.wall-settings-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-target);
+  padding: var(--sp-3) var(--card-padding);
+  background: var(--surface);
+  border: var(--border) solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 19px;
+  text-decoration: none;
+}
+
+.wall-settings-list a::after {
+  content: '›';
+  color: var(--accent-ink);
+  font-size: 22px;
+}
+
+.wall-settings-list a:active { opacity: .7; }
+
+@media (hover: hover) {
+  .wall-settings-list a:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
+
+.wall-settings-list a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
+}

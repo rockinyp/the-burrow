@@ -6,14 +6,15 @@
  */
 import type { Person } from '../../api.ts';
 import { WALL_SETTINGS_PATH, WALL_SETTINGS_SECTIONS } from './sections.ts';
+import './wall-settings.css';
 
 export function WallSettings({ me, page, go }: { me: Person; page: string; go: (href: string) => void }) {
   const on = WALL_SETTINGS_SECTIONS.filter((section) => section.ready);
   const open = page === 'hub' ? null : on.find((section) => section.id === page);
   if (open) return <open.Section me={me} go={go} />;
   return (
-    <section className="wall-settings" aria-label="The kitchen wall">
-      <h1>The kitchen wall</h1>
+    <section className="wall-settings" aria-label="Panel Settings">
+      <h1>Panel Settings</h1>
       <ul className="wall-settings-list">
         {on.map((section) => (
           <li key={section.id}>
