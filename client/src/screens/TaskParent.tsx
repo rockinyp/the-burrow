@@ -4,9 +4,10 @@ import { TASK_PART_LABEL, taskDayLabel, taskRows, taskWeekday, type TaskPerson, 
 import { TaskPersonMark, TaskPictureMark } from './TaskMarks.tsx';
 
 /** `wall`: at the kitchen wall, whose typeface has no emoji, each face is the person's mark and name (TaskPersonMark), never
- *  the glyph; two people may share a first letter, so the name always stands beside it. The phone keeps the glyph. */
+ *  the glyph; two people may share a first letter, so the name always stands beside it. The phone draws the
+ *  same mark (her chosen face, else her letter) since 2026-12-06 - a person is never an emoji on any surface. */
 export function TaskFaces({people,user,busy,onPick,wall=false}:{people:TaskPerson[];user:string;busy:boolean;onPick:(id:string)=>void;wall?:boolean}) {
-  return <div className={wall?'tasks-faces is-wall':'tasks-faces'} aria-label="Choose a person">{people.map(person=><button className="btn btn-quiet" key={person.id} aria-label={person.name} aria-pressed={person.id===user} title={person.name} disabled={busy} onClick={()=>onPick(person.id)}>{wall?<><TaskPersonMark id={person.id} name={person.name} size={48}/><span aria-hidden="true">{person.name}</span></>:person.glyph}</button>)}</div>;
+  return <div className={wall?'tasks-faces is-wall':'tasks-faces'} aria-label="Choose a person">{people.map(person=><button className="btn btn-quiet" key={person.id} aria-label={person.name} aria-pressed={person.id===user} title={person.name} disabled={busy} onClick={()=>onPick(person.id)}><TaskPersonMark id={person.id} name={person.name} size={48}/>{wall?<span aria-hidden="true">{person.name}</span>:null}</button>)}</div>;
 }
 function ParentTaskRow({row,today,busy,onEdit,onSendBack,onMark,wall}:{row:ReturnType<typeof taskRows<TaskOccurrence>>[number];today:boolean;busy:boolean;onEdit:()=>void;onSendBack:(input:TaskSendBack,parts?:TaskOccurrence[])=>void;onMark?:(item:TaskOccurrence)=>void;wall:boolean}) {
   const item=row.parts[0];
