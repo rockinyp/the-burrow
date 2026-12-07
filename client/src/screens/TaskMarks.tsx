@@ -47,10 +47,13 @@ export function TaskPictureMark({ picture, name, size, on = 'card', fill = false
 export type TaskPersonSize = 40 | 48 | 56 | 84 | 96 | 236;
 
 /** A person's mark in a gold ring, `size` px across: her chosen face, or her first letter. */
-export function TaskPersonMark({ id, name, size }: { id: string; name: string; size: TaskPersonSize }) {
+export function TaskPersonMark({ id, name, size, face }: { id: string; name: string; size: TaskPersonSize; face?: string | null }) {
   return (
     <span className="tasks-person-mark" data-person={id} data-size={size} role="img" aria-label={name}>
-      <PersonMark shape="ring" id={id} initial={(name.trim()[0] ?? '?').toUpperCase()} />
+      {/* `face` (the phone's m-route read, FamilyFaces.tsx) draws the chosen photo
+          even away from the LAN, where the wall panel's people read cannot answer;
+          left out, the panel names the face as the wall draws it. */}
+      <PersonMark shape="ring" id={id} initial={(name.trim()[0] ?? '?').toUpperCase()} face={face ?? undefined} />
     </span>
   );
 }

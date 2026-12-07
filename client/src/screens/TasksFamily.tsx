@@ -10,29 +10,9 @@ type FamilyGirl = TasksFamilyPayload['lists'][number];
 type FamilyParts = FamilyGirl['zones'][number]['parts'];
 type EditTask = (person: FamilyGirl, taskId: string, row: HTMLButtonElement) => void;
 
-/** Faces are people, not emoji (Tim, 2026-12-06): one shared read of the family's
- * face marks (member-scoped pensieve people, userId → face URL), cached for the
- * app's life; a failed read falls back to glyphs and retries on the next mount. */
-const faceRead: { promise: Promise<Map<string, string>> | null } = { promise: null };
-function familyFaces(): Promise<Map<string, string>> {
-  if (!faceRead.promise) {
-    faceRead.promise = api.pensievePeople()
-      .then((page: PensievePeople) =>
-        new Map(page.people.flatMap((person) => person.userId ? [[person.userId, person.face] as const] : [])))
-      .catch(() => {
-        faceRead.promise = null;
-        return new Map<string, string>();
-      });
-  }
-  return faceRead.promise;
-}
-
-function FamilyFace({ id, glyph, faces }: { id: string; glyph: string; faces: ReadonlyMap<string, string> }) {
-  const [failed, setFailed] = useState(false);
-  const src = faces.get(id);
-  if (!src || failed) return <span className="tasks-family-glyph" aria-hidden="true">{glyph}</span>;
-  return <img className="tasks-family-face" src={src} alt="" aria-hidden="true" onError={() => setFailed(true)} />;
-}
+// Faces are people, not emoji (Tim, 2026-12-06): the shared read and the
+// FamilyFace component live in FamilyFaces.tsx, used by the keeper screens too.
+import { familyFaces, FamilyFace } from './FamilyFaces.tsx';
 
 function PartStates({ parts }: { parts: FamilyParts }) {
   return <span className="tasks-family-parts">{parts.map(({ part, state }) => <span key={part} aria-label={`${TASK_PART_LABEL[part]}: ${state === 'done' ? 'done' : state === 'sent_back' ? 'sent back' : 'not yet'}`}>

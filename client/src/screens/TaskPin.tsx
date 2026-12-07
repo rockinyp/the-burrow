@@ -3,6 +3,7 @@ import { api } from '../api.ts';
 import type { TaskPerson } from '../tasks-client.ts';
 import { NumberPad } from '../wall/kit/NumberPad.tsx';
 import { TaskPersonMark } from './TaskMarks.tsx';
+import { useFamilyFaces } from './FamilyFaces.tsx';
 
 export function TaskOverlay({children,onClose,label}:{children:ReactNode;onClose:()=>void;label:string}) {
   const root=useRef<HTMLDivElement>(null),close=useRef(onClose);close.current=onClose;
@@ -15,6 +16,7 @@ export function TaskOverlay({children,onClose,label}:{children:ReactNode;onClose
   }}>{children}</div>;
 }
 export function TaskPin({person,parentEntry,onOpened,onBack}:{person:TaskPerson;parentEntry?:TaskPerson;onOpened:(session:{token:string;parent:boolean;user:string})=>void;onBack:()=>void}) {
+  const faces = useFamilyFaces();
   const [pin,setPin]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[wait,setWait]=useState(0);
   const mounted=useRef(true),pending=useRef(false),deadline=useRef(0),pinRef=useRef('');
   useEffect(()=>{mounted.current=true;const timer=setInterval(()=>setWait(Math.max(0,Math.ceil((deadline.current-Date.now())/1000))),250);return()=>{mounted.current=false;clearInterval(timer);};},[]);
@@ -40,7 +42,7 @@ export function TaskPin({person,parentEntry,onOpened,onBack}:{person:TaskPerson;
   // The foundation's number pad (wall/kit/NumberPad.tsx): four dots and the count in words, the PIN sent at its fourth digit.
   const status=busy?'Opening…':wait?`Try again in ${wait} seconds.`:message;
   return <TaskOverlay label={`${parentEntry?.name??person.name} PIN`} onClose={onBack}><section className="card tasks-pin tasks-pin-card" onKeyDown={e=>{if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;if(/^\d$/.test(e.key)){e.preventDefault();digit(e.key);}else if(e.key==='Backspace'){e.preventDefault();digit('back');}}}>
-    <span className="tasks-pin-glyph" aria-hidden="true"><TaskPersonMark id={(parentEntry??person).id} name={(parentEntry??person).name} size={96}/></span>
+    <span className="tasks-pin-glyph" aria-hidden="true"><TaskPersonMark id={(parentEntry??person).id} name={(parentEntry??person).name} size={96} face={faces.get((parentEntry??person).id)}/></span>
     <NumberPad value={pin} onChange={value=>{pinRef.current=value;setPin(value);setMessage('');}} onComplete={value=>void submit(value)} disabled={busy||wait>0}
       heading={parentEntry?`${parentEntry.name}, your parent PIN · open ${person.name}’s list`:`${person.name}, your PIN`} note={<span role="status">{status||'Four numbers open your list.'}</span>}/>
     <button className="btn btn-quiet" onClick={onBack}>Back to the board</button>
