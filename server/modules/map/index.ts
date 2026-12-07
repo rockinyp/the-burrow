@@ -1710,8 +1710,9 @@ export const map: BurrowModule = {
       path: '/house-doors/garage',
       scope: 'map:write',
       handler: async (ctx) => {
+        // Any family member may open the garage from the phone (Tim, 2026-12-06),
+        // matching the login-free wall; guests never reach an m-route of the map.
         mine(ctx);
-        if (!isAdmin(ctx.actor)) throw forbidden('The garage is for grown-ups on the phone.');
         const house = await (async () => { try { return await homeAssistant(); } catch { return currentHomeAssistant(); } })();
         if (!house) throw badRequest('The house is not connected.');
         const result = await houseDoors.garageToggle(house, actorKey(ctx.actor));

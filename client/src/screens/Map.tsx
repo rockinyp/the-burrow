@@ -2389,9 +2389,15 @@ export function Map() {
       .find((room) => room.id === activeCamera.room)
     : undefined;
 
+  // The family map itself is hidden, not removed (Tim, 2026-12-06): the floor
+  // plans, the dinner call and the device flaps are off the portal — House
+  // Controls (the garage and the gate) is the whole page. Flip to true to
+  // bring the map back.
+  const SHOW_MAP = false;
   return (
     <>
       <MapHouseDoors />
+      {SHOW_MAP ? (<>
       <MapView
         state={state}
         still={still}
@@ -2442,6 +2448,7 @@ export function Map() {
           }}
         />
       ) : null}
+      </> ) : null}
     </>
   );
 }
