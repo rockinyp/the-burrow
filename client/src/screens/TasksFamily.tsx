@@ -12,7 +12,11 @@ type EditTask = (person: FamilyGirl, taskId: string, row: HTMLButtonElement) => 
 
 // Faces are people, not emoji (Tim, 2026-12-06): the shared read and the
 // FamilyFace component live in FamilyFaces.tsx, used by the keeper screens too.
-import { familyFaces, FamilyFace } from './FamilyFaces.tsx';
+// The VIEW loads the faces (useFamilyFaces, after the payload lands) exactly as
+// the keeper screens do: a read raced out of the mount effect raced the
+// document's own opening and its answer was abandoned as stale - faces that
+// never arrived on this page (found 2026-12-06).
+import { FamilyFace, useFamilyFaces } from './FamilyFaces.tsx';
 
 function PartStates({ parts }: { parts: FamilyParts }) {
   return <span className="tasks-family-parts">{parts.map(({ part, state }) => <span key={part} aria-label={`${TASK_PART_LABEL[part]}: ${state === 'done' ? 'done' : state === 'sent_back' ? 'sent back' : 'not yet'}`}>
@@ -50,14 +54,16 @@ function familyDayLine(family: TasksFamilyPayload) {
 const EMPTY_FACES: ReadonlyMap<string, string> = new Map();
 
 export function TasksFamilyView({ family, go, onEdit, faces = EMPTY_FACES }: { family: TasksFamilyPayload; go: (href: string) => void; onEdit?: EditTask; faces?: ReadonlyMap<string, string> }) {
+  // Tests hand a fixture map through the prop; the app leaves it empty and the hook loads (kept, 2026-12-06).
+  const loaded = useFamilyFaces();
+  const shown = faces === EMPTY_FACES ? loaded : faces;
   return <section className="tasks-family" aria-label="Family task lists">
     <header className="tasks-family-heading"><p className="tasks-sub">Tap a task to change it, or a name for the full list.</p></header>
-    <div className="tasks-family-cards">{family.lists.map(girl => <FamilyCard key={girl.id} girl={girl} go={go} onEdit={onEdit} faces={faces}/>)}</div>
+    <div className="tasks-family-cards">{family.lists.map(girl => <FamilyCard key={girl.id} girl={girl} go={go} onEdit={onEdit} faces={shown}/>)}</div>
   </section>;
 }
 export function TasksFamily({ go, request = api.tasksRequest }: { go: (href: string) => void; request?: TaskTransport }) {
   const [family, setFamily] = useState<TasksFamilyPayload | null>(null), [problem, setProblem] = useState('');
-  const [faces, setFaces] = useState<ReadonlyMap<string, string>>(EMPTY_FACES);
   const [editing,setEditing] = useState<{person:FamilyGirl;taskId:string}|null>(null);
   const mounted=useRef(false),generation=useRef(0),opener=useRef<{row:HTMLButtonElement;header:HTMLElement|null;taskId:string}|null>(null);
   useEffect(()=>{if(!editing&&opener.current){const {row,header,taskId}=opener.current;const replacement=[...header?.closest('article')?.querySelectorAll<HTMLElement>('.tasks-family-row')??[]].find(button=>button.isConnected&&button.dataset.taskId===taskId);const target=row.isConnected?row:replacement??(header?.isConnected?header:document.querySelector<HTMLElement>('.tasks-family-content > button'));target?.focus();opener.current=null;}},[editing]);
@@ -69,9 +75,7 @@ export function TasksFamily({ go, request = api.tasksRequest }: { go: (href: str
   },[request]);
   useEffect(() => {
     mounted.current=true;
-    // The faces read rides the poll too: a read that failed once (a restart
-    // mid-load) resets its cache and self-heals on the next tick (2026-12-06).
-    const refresh=()=>{void familyFaces().then(setFaces);void load().catch(()=>{});};refresh();
+    const refresh=()=>{void load().catch(()=>{});};refresh();
     const timer = setInterval(refresh, 60000), visible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', visible);
     return () => { mounted.current=false;generation.current++;clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
