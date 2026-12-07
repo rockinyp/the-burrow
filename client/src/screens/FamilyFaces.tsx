@@ -36,8 +36,16 @@ export function useFamilyFaces(): ReadonlyMap<string, string> {
 
 /** A person's face in a gold ring (`.tasks-family-face`), or the fallback glyph. */
 export function FamilyFace({ id, glyph, faces }: { id: string; glyph: string; faces: ReadonlyMap<string, string> }) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
   const src = faces.get(id);
+  useEffect(() => { setFailed(false); setAttempt(0); }, [src]);
+  // A failed load is not forever: two delayed retries cover a load that raced
+  // a server restart, then the glyph stands in (2026-12-06).
+  useEffect(() => {
+    if (!failed || attempt >= 2) return;
+    const timer = setTimeout(() => { setAttempt((was) => was + 1); setFailed(false); }, 15000);
+    return () => clearTimeout(timer);
+  }, [failed, attempt]);
   if (!src || failed) return <span className="tasks-family-glyph" aria-hidden="true">{glyph}</span>;
   return <img className="tasks-family-face" src={src} alt="" aria-hidden="true" onError={() => setFailed(true)} />;
 }

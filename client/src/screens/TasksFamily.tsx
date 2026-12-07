@@ -69,8 +69,9 @@ export function TasksFamily({ go, request = api.tasksRequest }: { go: (href: str
   },[request]);
   useEffect(() => {
     mounted.current=true;
-    void familyFaces().then(setFaces);
-    const refresh=()=>{void load().catch(()=>{});};refresh();
+    // The faces read rides the poll too: a read that failed once (a restart
+    // mid-load) resets its cache and self-heals on the next tick (2026-12-06).
+    const refresh=()=>{void familyFaces().then(setFaces);void load().catch(()=>{});};refresh();
     const timer = setInterval(refresh, 60000), visible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', visible);
     return () => { mounted.current=false;generation.current++;clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
