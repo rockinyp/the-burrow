@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   api,
   formatStudiedToday,
@@ -31,7 +31,7 @@ import {
 } from '../api.ts';
 import { afterSave, edited, editedField, readSince, saveLanded, shown, shownFields, type Edit, type FieldEdits } from '../draft.ts';
 import { kept } from '../kept.ts';
-import { plural } from '../ui.tsx';
+import { Masthead, plural } from '../ui.tsx';
 import { Icon } from '../icons.tsx';
 import { GuidedSettings } from '../GuidedSettings.tsx';
 import { KeeperMapArea } from './KeeperMap.tsx';
@@ -343,71 +343,44 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
   const [view, setView] = useState<AdminView>(() =>
     adminViewFromHash(typeof window === 'undefined' ? '' : window.location.hash),
   );
-  const [menu, setMenu] = useState(false);
-  const current = AREAS.find((area) => area.id === view);
 
-  // The menu closes on Escape like a sheet; the areas never move, so nothing else changes.
+
+  // The phone carries the bottom nav everywhere (Tim, 2026-12-06), so the
+  // hamburger drawer I drew is gone: the admin page is the plain strip of
+  // area tiles it always had, and the bottom bar does the page-to-page work.
+  const areasRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!menu) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenu(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menu]);
+    const strip = areasRef.current;
+    const tile = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !tile || strip.scrollWidth <= strip.clientWidth) return;
+    const rail = strip.getBoundingClientRect();
+    const selected = tile.getBoundingClientRect();
+    const left = rail.left + strip.clientLeft;
+    const right = left + strip.clientWidth;
+    if (selected.left < left) strip.scrollLeft += selected.left - left;
+    else if (selected.right > right) strip.scrollLeft += selected.right - right;
+  }, [view]);
 
   return (
     <main className="touch wide ad-page">
-      <header className="ad-topbar">
-        <span className="ad-topbar-title">{current?.label ?? 'Admin'}</span>
-        <span className="ad-topbar-tools">
-          <a className="cta quiet" href="/wall-settings">Panel Settings</a>
+      <Masthead title="Schmoyer HQ" sub="run the family without opening a shell" />
+      <p style={{ margin: '0 0 var(--sp-3)' }}>
+        <a className="cta quiet" href="/wall-settings">Panel Settings</a>
+      </p>
+      <nav ref={areasRef} className="ad-areas" aria-label="Admin areas">
+        {AREA_GROUPS.flatMap((group) => group.ids).map((id) => AREAS.find((area) => area.id === id)).filter((area): area is (typeof AREAS)[number] => !!area).map((area) => (
           <button
-            className="ad-burger"
+            className="ad-area"
             type="button"
-            aria-expanded={menu}
-            aria-controls="ad-drawer"
-            aria-label={menu ? 'Close the menu' : 'Open the menu'}
-            onClick={() => setMenu((open) => !open)}
+            key={area.id}
+            data-area={area.id}
+            aria-pressed={view === area.id}
+            onClick={() => setView(area.id)}
           >
-            <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+            <span>{area.label}</span>
+            <small>{area.note}</small>
           </button>
-        </span>
-      </header>
-      <div
-        className={menu ? 'ad-scrim on' : 'ad-scrim'}
-        aria-hidden="true"
-        onClick={() => setMenu(false)}
-      ></div>
-      <nav
-        id="ad-drawer"
-        className={menu ? 'ad-drawer on' : 'ad-drawer'}
-        aria-label="Admin areas"
-        aria-hidden={!menu}
-      >
-        <p className="wordmark">Schmoyer <span className="drop">HQ</span></p>
-        {AREA_GROUPS.map((group) => (
-          <Fragment key={group.title}>
-            <p className="ad-drawer-sect">{group.title}</p>
-            {group.ids.flatMap((id) => AREAS.filter((area) => area.id === id)).map((area) => (
-              <button
-                className={view === area.id ? 'on' : ''}
-                type="button"
-                key={area.id}
-                aria-pressed={view === area.id}
-                onClick={() => {
-                  setView(area.id);
-                  setMenu(false);
-                }}
-              >
-                <span>{area.label}</span>
-                <small>{area.note}</small>
-              </button>
-            ))}
-          </Fragment>
         ))}
-        <p className="ad-drawer-sect">Panel</p>
-        <a href="/wall-settings">Panel Settings</a>
       </nav>
 
       <div className="ad-work">
