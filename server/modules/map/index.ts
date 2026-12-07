@@ -1691,6 +1691,34 @@ export const map: BurrowModule = {
         return { ...state(ctx.db, house, new Date(), isAdmin(ctx.actor)), ...(dinner ? { dinner } : {}) };
       },
     },
+    // The house's doors for the portal's House Controls (Schmoyer HQ fork, 2026-12-06):
+    // the same doors the wall's Controls page draws, on the family's own m-routes
+    // so they answer away from the kitchen's networks too. The garage's toggle is
+    // a parent's on the phone — the wall stays login-free because it is in the house.
+    {
+      method: 'GET',
+      path: '/house-doors',
+      scope: 'map:read',
+      handler: async (ctx) => {
+        mine(ctx);
+        const house = await (async () => { try { return await homeAssistant(); } catch { return currentHomeAssistant(); } })();
+        return houseDoors.houseDoorsPanel(house);
+      },
+    },
+    {
+      method: 'POST',
+      path: '/house-doors/garage',
+      scope: 'map:write',
+      handler: async (ctx) => {
+        mine(ctx);
+        if (!isAdmin(ctx.actor)) throw forbidden('The garage is for grown-ups on the phone.');
+        const house = await (async () => { try { return await homeAssistant(); } catch { return currentHomeAssistant(); } })();
+        if (!house) throw badRequest('The house is not connected.');
+        const result = await houseDoors.garageToggle(house, actorKey(ctx.actor));
+        audit(ctx.db, ctx.actor, 'map.house.garage.toggle', houseDoors.houseGarageEntity(), { ...result });
+        return { ...result, doors: houseDoors.houseDoorsPanel(house) };
+      },
+    },
     {
       method: 'POST',
       path: '/toggle',

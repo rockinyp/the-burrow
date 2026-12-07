@@ -3741,6 +3741,11 @@ export const api = {
   panelMapState: () => call<MapPanelBlock>('/api/panel/m/map/state'),
   /** The house's doors, as the wall's Controls page reads them (Schmoyer HQ fork). */
   panelHouseDoors: () => call<HouseDoors>('/api/panel/m/map/house/state'),
+  /** The house's doors for the portal's House Controls (Schmoyer HQ fork): answers on the LAN and away from it, unlike the panel read below. */
+  mapHouseDoors: () => call<HouseDoors>('/api/m/map/house-doors'),
+  /** The garage's toggle for the portal — a parent's on the phone; the server enforces it. */
+  mapGarageToggle: () =>
+    call<{ ok: true; state?: string; doors: HouseDoors }>('/api/m/map/house-doors/garage', { method: 'POST', body: '{}' }),
   /** The wall's memories viewer: every photo of today's stored set. Answers only the wall's own networks; anywhere else it is a 404. */
   panelPensieveMemories: () => call<PensieveWallDay>('/api/panel/m/pensieve/memories'),
   /** One year's whole day for the wall's memories viewer. The wall's own networks only, as the read above. */

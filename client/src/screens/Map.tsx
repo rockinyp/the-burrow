@@ -37,6 +37,7 @@ import {
 } from './map-pins.ts';
 import { MapMusicModal } from './MapMusic.tsx';
 import { MapDinner } from './MapDinner.tsx';
+import { MapHouseDoors } from './MapHouseDoors.tsx';
 import { MAP_PLAN } from '../../../server/modules/map/plan.ts';
 import {
   MAP_HOUSE_BOX,
@@ -2390,6 +2391,7 @@ export function Map() {
 
   return (
     <>
+      <MapHouseDoors />
       <MapView
         state={state}
         still={still}

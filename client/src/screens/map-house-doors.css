@@ -1,0 +1,63 @@
+/* The house's doors on the phone (2026-12-06): compact cream cards with the
+ * wall's own drawings, in the portal's tokens — mobile first, two-up on a desk. */
+
+.map-doors {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2, 8px);
+  max-width: var(--frame-width);
+  margin: 0 auto var(--sp-4);
+  width: 100%;
+}
+
+@media (min-width: 700px) {
+  .map-doors { grid-template-columns: 1fr 1fr; }
+}
+
+.map-doors-card {
+  background: var(--surface);
+  border: var(--border, 1px) solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-3, 12px) var(--card-padding, 14px);
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.map-doors-title { margin: 0; font-family: var(--display); font-size: 19px; color: var(--ink); }
+
+.map-doors-status {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+
+.map-doors-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent, #c9a227);
+  margin-right: 4px;
+}
+
+.map-doors-dot.is-hollow { background: transparent; border: 2px solid var(--line); }
+
+.map-doors-frame {
+  width: 100%;
+  max-width: 220px;
+  display: flex;
+  justify-content: center;
+}
+
+.map-doors-frame svg { width: 100%; height: auto; }
+
+.map-doors-action { width: 100%; min-height: 44px; }
+
+.map-doors-problem {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+  text-align: center;
+}
