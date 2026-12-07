@@ -430,11 +430,13 @@ function SchoolArea() {
   }
 
   useEffect(() => {
-    // The family's names, read from the login-free panel block (names only), as the portal School screen does.
-    fetch('/api/panel')
-      .then((res) => res.json() as Promise<{ blocks?: { pensieve?: { people?: { id: string; name: string }[] } } }>)
-      .then((panel) => {
-        const list = (panel.blocks?.pensieve?.people ?? []).map((person) => ({ id: person.id, name: person.name }));
+    // The family's names, member-scoped (works on the public host too — the
+    // login-free panel read 404s there by design).
+    api.pensievePeople()
+      .then((result) => {
+        const list = result.people
+          .filter((person) => person.userId !== null)
+          .map((person) => ({ id: person.userId!, name: person.name }));
         setPeople(list);
         void Promise.all(list.map((person) => loadSheet(person.id)));
       })
@@ -446,6 +448,17 @@ function SchoolArea() {
     setPending(cell.id);
     setNotice(null);
     (cell.done ? api.schoolUncheck(cell.id) : api.schoolCheck(cell.id))
+      .then(() => loadSheet(student))
+      .catch((error: unknown) => setNotice(message(error)))
+      .finally(() => setPending(null));
+  }
+
+  /** Dad's Friday review: a parent checks a whole subject, and the PDF archive carries it. */
+  function dadToggle(student: string, item: { id: string; dad_checked: boolean }): void {
+    if (pending !== null) return;
+    setPending(item.id);
+    setNotice(null);
+    (item.dad_checked ? api.schoolDadUncheck(item.id) : api.schoolDadCheck(item.id))
       .then(() => loadSheet(student))
       .catch((error: unknown) => setNotice(message(error)))
       .finally(() => setPending(null));
@@ -507,6 +520,14 @@ function SchoolArea() {
           {openSheet.items.map((item) => (
             <div className="ad-school-subject" key={item.id}>
               <h3>{item.subject}</h3>
+              <button
+                className={item.dad_checked ? 'ad-dad-check done' : 'ad-dad-check'}
+                type="button"
+                disabled={pending !== null}
+                onClick={() => dadToggle(openSheet.student.id, item)}
+              >
+                {item.dad_checked ? `\u2713 checked by Dad${item.dad_by && item.dad_by !== 'Dad' ? ` (${item.dad_by})` : ''}` : 'checked by Dad'}
+              </button>
               <div className="ad-school-cells">
                 {item.cells.map((cell) => (
                   <button
@@ -523,7 +544,7 @@ function SchoolArea() {
             </div>
           ))}
           {openSheet.items.length === 0 ? <p className="meta">Nothing on this sheet.</p> : null}
-          <p className="meta">Tap a cell to check it off or put it back — the panel sheet follows.</p>
+          <p className="meta">Tap a cell to check it off or put it back — the panel sheet follows. Check a subject when you have reviewed it; Friday&rsquo;s PDF archive carries the check.</p>
         </article>
       ) : null}
     </section>

@@ -2209,7 +2209,7 @@ export type PensieveWallYearDay = { status: PensieveStatus; date: string; year: 
 /** Every module's home widget, keyed by module id. A missing key is a module this person cannot read. */
 // ── The School Sheets (module `school`) — THE SHARED CONTRACT ──
 export type SchoolCell = { id: string; slot: number; label: string; done: boolean; done_at: string | null; done_by: string | null };
-export type SchoolItem = { id: string; subject: string; goal: string | null; this_week: string | null; cells: SchoolCell[] };
+export type SchoolItem = { id: string; subject: string; goal: string | null; this_week: string | null; dad_checked: boolean; dad_at: string | null; dad_by: string | null; cells: SchoolCell[] };
 export type SchoolSheet = {
   id: string;
   student: { id: string; name: string };
@@ -3421,6 +3421,8 @@ export const api = {
   ),
   schoolCheck: (cellId: string) => call<{ ok: true }>(`/api/m/school/cells/${cellId}/check`, { method: 'POST' }),
   schoolUncheck: (cellId: string) => call<{ ok: true }>(`/api/m/school/cells/${cellId}/uncheck`, { method: 'POST' }),
+  schoolDadCheck: (itemId: string) => call<{ ok: true }>(`/api/m/school/items/${itemId}/dad-check`, { method: 'POST' }),
+  schoolDadUncheck: (itemId: string) => call<{ ok: true }>(`/api/m/school/items/${itemId}/dad-uncheck`, { method: 'POST' }),
   schoolBuild: (body: { student: string; week: string; grade: string | null; items: unknown[] }) =>
     call<{ sheet: SchoolSheet }>('/api/m/school/build', { method: 'POST', body: JSON.stringify(body) }),
   thanksHistory: () => call<{ weeks: ThanksHistoryWeek[] }>('/api/m/thanks/history'),

@@ -22,8 +22,8 @@ const sheets = db
 const kids = sheets.map((s) => {
   const items = db
     .query(
-      `SELECT i.id, i.seq, i.subject, i.goal, i.this_week
-       FROM school_items i WHERE i.sheet_id = ? ORDER BY i.seq`,
+      `SELECT i.*
+     FROM school_items i WHERE i.sheet_id = ? ORDER BY i.seq`,
     )
     .all(s.id) as any[];
   return {
@@ -35,6 +35,9 @@ const kids = sheets.map((s) => {
       subject: i.subject,
       goal: i.goal,
       this_week: i.this_week,
+      dad_checked: i.dad_at != null,
+      dad_at: i.dad_at,
+      dad_by: i.dad_by,
       cells: (db
         .query(
           `SELECT slot, label, done_at, done_by FROM school_cells

@@ -36,6 +36,23 @@
   text-decoration: line-through;
   border-color: transparent;
 }
+.ad-dad-check {
+  min-height: 44px;
+  padding: 6px 14px;
+  margin: 0 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted-ink, var(--ink));
+  background: var(--surface-2);
+  border: 1px dashed var(--line-soft);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.ad-dad-check.done {
+  background: rgba(15, 76, 74, .12);
+  color: var(--accent-2);
+  border: 1px solid var(--accent-2);
+}
 
 /* ── The Groceries area ── */
 .ad-grocery-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

@@ -23,20 +23,68 @@
 
 .school-person {
   font: inherit;
-  padding: 0.5rem 0.9rem;
   min-height: 44px;
+  min-width: 44px;
+  padding: 3px;
   border-radius: 999px;
-  border: 1px solid var(--line, currentColor);
+  border: 2px solid var(--line, currentColor);
   background: var(--card-2, transparent);
-  color: inherit;
   cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
 .school-person.is-here {
+  border-color: var(--accent, #7a5c2e);
+  background: var(--jewel, #1f3a2e);
+}
+
+.school-face {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.school-face-letter {
+  background: var(--card-2, #fbf7ec);
+  color: inherit;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.school-subject-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.school-subject-row .school-subject { margin: 0; }
+
+.school-dad {
+  font: inherit;
+  font-size: 0.78rem;
+  min-height: 44px;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  border: 1px dashed var(--line, currentColor);
+  background: var(--card-2, transparent);
+  color: var(--muted-ink, inherit);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.school-dad.is-checked {
   background: var(--jewel, #1f3a2e);
   color: var(--on-jewel, #f2ead8);
-  border-color: var(--jewel, #1f3a2e);
+  border: 1px solid var(--jewel, #1f3a2e);
 }
+
+.school-dad:disabled { opacity: 0.55; cursor: default; }
 
 .school-sheet { padding: 1.2rem 1.4rem; }
 

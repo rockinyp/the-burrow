@@ -116,6 +116,26 @@ describe('the school sheets', () => {
     expect((await (await h.call(PARENT, '/api/m/school/sheet')).json() as { sheet: Sheet | null }).sheet).toBeNull();
   });
 
+  test('a parent checks a subject for Dad’s Friday review; a kid cannot', async () => {
+    const h = house();
+    await h.call(PARENT, '/api/m/school/build', 'POST', {
+      student: userId(KID), week: WEEK, grade: null, items: [kidSheet()],
+    });
+    const view = await (await h.call(KID, '/api/m/school/sheet')).json() as { sheet: { items: { id: string }[] } };
+    const itemId = view.sheet.items[0]!.id;
+    // the student cannot Dad-check their own subject
+    expect((await h.call(KID, `/api/m/school/items/${itemId}/dad-check`, 'POST')).status).toBe(403);
+    // the parent can, and the view carries it
+    expect((await h.call(PARENT, `/api/m/school/items/${itemId}/dad-check`, 'POST')).status).toBe(200);
+    const after = await (await h.call(KID, '/api/m/school/sheet')).json() as { sheet: { items: { dad_checked: boolean; dad_by: string | null }[] } };
+    expect(after.sheet.items[0]!.dad_checked).toBe(true);
+    expect(after.sheet.items[0]!.dad_by).toBeTruthy(); // the family's display name for the parent, like a cell's done_by
+    // and the parent can take it back
+    expect((await h.call(PARENT, `/api/m/school/items/${itemId}/dad-uncheck`, 'POST')).status).toBe(200);
+    const last = await (await h.call(KID, '/api/m/school/sheet')).json() as { sheet: { items: { dad_checked: boolean }[] } };
+    expect(last.sheet.items[0]!.dad_checked).toBe(false);
+  });
+
   test('the xlsx import parses a week workbook', () => {
     // The real family workbook never ships in the repo (kids' names); the
     // checked-in fixture carries Toby's sheet in the same shape.

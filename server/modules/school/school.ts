@@ -52,6 +52,9 @@ export type ItemRow = {
   subject: string;
   goal: string | null;
   this_week: string | null;
+  /** Dad's Friday subject check-off: when and by whom, or null. */
+  dad_at: string | null;
+  dad_by: string | null;
 };
 
 export type SheetRow = {
@@ -79,6 +82,11 @@ export type ItemView = {
   subject: string;
   goal: string | null;
   this_week: string | null;
+  /** Dad's Friday subject check-off: true once a parent has checked the subject. */
+  dad_checked: boolean;
+  dad_at: string | null;
+  /** Who checked the subject, in the viewer's words; null when nobody or a guest. */
+  dad_by: string | null;
   cells: CellView[];
 };
 
@@ -157,13 +165,21 @@ export function sheetView(db: DB, sheetId: string, viewerId: string | null): She
   const items = db
     .query<ItemRow, [string]>('SELECT * FROM school_items WHERE sheet_id = ? ORDER BY seq')
     .all(sheetId)
-    .map((item) => ({
-      id: item.id,
-      subject: item.subject,
-      goal: item.goal,
-      this_week: item.this_week,
-      cells: cellsOf(db, item.id, viewerId),
-    }));
+    .map((item) => {
+      const dad = item.dad_by ? getUser(db, item.dad_by) : null;
+      return {
+        id: item.id,
+        subject: item.subject,
+        goal: item.goal,
+        this_week: item.this_week,
+        dad_checked: item.dad_at !== null,
+        dad_at: item.dad_at,
+        dad_by: dad
+          ? maskGuest(db, { id: dad.id, name: dad.name }, viewerId, 'Someone').name ?? dad.name
+          : null,
+        cells: cellsOf(db, item.id, viewerId),
+      };
+    });
   const cells = items.flatMap((item) => item.cells);
   return {
     id: sheet.id,
@@ -309,6 +325,26 @@ function setCell(db: DB, cellId: string, done: boolean, by: string, at: Date): v
   }).immediate();
 }
 
+// ── Dad's Friday check: a parent checks a whole subject ──────────────────────
+
+function itemRow(db: DB, itemId: string): ItemRow | null {
+  return db.query<ItemRow, [string]>('SELECT * FROM school_items WHERE id = ?').get(itemId) ?? null;
+}
+
+function setDad(db: DB, itemId: string, checked: boolean, by: string, at: Date): void {
+  db.transaction(() => {
+    if (checked) {
+      db.query('UPDATE school_items SET dad_at = ?, dad_by = ? WHERE id = ?').run(
+        at.toISOString(),
+        by,
+        itemId,
+      );
+    } else {
+      db.query('UPDATE school_items SET dad_at = NULL, dad_by = NULL WHERE id = ?').run(itemId);
+    }
+  }).immediate();
+}
+
 // ── the acting viewer ───────────────────────────────────────────────────────
 
 function viewerOf(ctx: Ctx): { id: string; role: string } | null {
@@ -381,6 +417,36 @@ export const SCHOOL_ROUTES: Route[] = [
       if (!cellRow(ctx.db, id)) throw notFound('there is no such cell');
       setCell(ctx.db, id, false, viewer.id, new Date());
       audit(ctx.db, ctx.actor, 'school.cell.uncheck', id, {});
+      return { ok: true };
+    },
+  },
+  {
+    method: 'POST',
+    path: '/items/:id/dad-check',
+    scope: 'school:write',
+    admin: true,
+    handler: async (ctx) => {
+      const viewer = viewerOf(ctx);
+      if (!viewer) throw forbidden('a parent checks a subject signed in');
+      const id = ctx.params.id!;
+      if (!itemRow(ctx.db, id)) throw notFound('there is no such subject');
+      setDad(ctx.db, id, true, viewer.id, new Date());
+      audit(ctx.db, ctx.actor, 'school.item.dad_check', id, {});
+      return { ok: true };
+    },
+  },
+  {
+    method: 'POST',
+    path: '/items/:id/dad-uncheck',
+    scope: 'school:write',
+    admin: true,
+    handler: async (ctx) => {
+      const viewer = viewerOf(ctx);
+      if (!viewer) throw forbidden('a parent checks a subject signed in');
+      const id = ctx.params.id!;
+      if (!itemRow(ctx.db, id)) throw notFound('there is no such subject');
+      setDad(ctx.db, id, false, viewer.id, new Date());
+      audit(ctx.db, ctx.actor, 'school.item.dad_uncheck', id, {});
       return { ok: true };
     },
   },
@@ -510,9 +576,22 @@ export function restoreSchool(db: DB, files: readonly ExportFile[]): void {
     let lastSeq = 0;
     for (const [j, rawItem] of sheet.items.entries()) {
       const at = `${where} item ${j}`;
+      // Dad's Friday subject check-off rides on items (002_dad_check.sql); an
+      // export from before the column existed carries neither, and restores
+      // as never-checked.
+      const dadAt = isRecord(rawItem) && 'dad_at' in rawItem ? (rawItem as Record<string, unknown>).dad_at : null;
+      const dadBy = isRecord(rawItem) && 'dad_by' in rawItem ? (rawItem as Record<string, unknown>).dad_by : null;
+      const bareItem = isRecord(rawItem) ? { ...rawItem } : rawItem;
+      if (isRecord(bareItem)) {
+        delete (bareItem as Record<string, unknown>).dad_at;
+        delete (bareItem as Record<string, unknown>).dad_by;
+      }
       const itemKeys = ['id', 'sheet_id', 'seq', 'subject', 'goal', 'this_week', 'cells'];
-      if (!isRecord(rawItem) || !exactKeys(rawItem, itemKeys)) throw new Error(`${at} must contain exactly ${itemKeys.join(', ')}`);
-      const item = rawItem as unknown as { id: string; sheet_id: string; seq: number; subject: string; goal: string | null; this_week: string | null; cells: unknown[] };
+      if (!isRecord(bareItem) || !exactKeys(bareItem, itemKeys)) throw new Error(`${at} must contain exactly ${itemKeys.join(', ')}`);
+      const item = bareItem as unknown as { id: string; sheet_id: string; seq: number; subject: string; goal: string | null; this_week: string | null; cells: unknown[] };
+      if (!(dadAt === null || (iso(dadAt) && dadBy)) || !(dadBy === null || typeof dadBy === 'string')) {
+        throw new Error(`${at} is malformed`);
+      }
       if (!item.id || itemIds.has(item.id)) throw new Error(`${at} has a missing or repeated id`);
       if (item.sheet_id !== sheet.id) throw new Error(`${at} names another sheet`);
       if (!Number.isInteger(item.seq) || item.seq <= lastSeq) throw new Error(`${at} is out of order`);
@@ -522,8 +601,8 @@ export function restoreSchool(db: DB, files: readonly ExportFile[]): void {
       itemIds.add(item.id);
       lastSeq = item.seq;
       db.query(
-        'INSERT INTO school_items (id, sheet_id, seq, subject, goal, this_week) VALUES (?, ?, ?, ?, ?, ?)',
-      ).run(item.id, item.sheet_id, item.seq, item.subject, item.goal, item.this_week);
+        'INSERT INTO school_items (id, sheet_id, seq, subject, goal, this_week, dad_at, dad_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(item.id, item.sheet_id, item.seq, item.subject, item.goal, item.this_week, dadAt as string | null, dadBy as string | null);
       const cellIds = new Set<string>();
       let lastSlot = 0;
       for (const [k, rawCell] of item.cells.entries()) {
@@ -561,6 +640,10 @@ export const school: BurrowModule = {
     {
       name: 'school/001_sheets.sql',
       sql: readFileSync(join(import.meta.dir, '001_sheets.sql'), 'utf8'),
+    },
+    {
+      name: 'school/002_dad_check.sql',
+      sql: readFileSync(join(import.meta.dir, '002_dad_check.sql'), 'utf8'),
     },
   ],
 
