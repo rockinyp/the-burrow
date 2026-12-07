@@ -4,14 +4,16 @@ import { acknowledgeTaskSteps, taskDraft, taskInput, type TaskPerson, type TaskO
 import { TASK_PICTURE_KEYS, taskPicture, taskPictureToStore } from '../../../shared/tasks-pictures.ts';
 import { kitPicture } from '../wall/kit/kit.ts';
 import { TaskPersonMark, TaskPictureMark } from './TaskMarks.tsx';
+import { useFamilyFaces } from './FamilyFaces.tsx';
 import { TaskRepeat } from './TaskRepeat.tsx';
 import { TaskTodayControls } from './TaskTodayControls.tsx';
 
 /** A kit picture in words: the part of its label before the colon ("Make the bed"). */
 function pictureWords(key:string):string{return kitPicture('task',key)?.label.split(':')[0]??key;}
-/** `wall`: drawn at the kitchen wall, whose typeface has no emoji: each person in Who is their mark and name, never a glyph. */
+/** `wall`: drawn at the kitchen wall, whose typeface has no emoji. Everywhere — wall, desk, phone — each person in Who is their face mark and name, never a glyph. */
 export function TaskEditor({person,people,saved,readAloud,busy,onSave,onBack,onArchive,todayItems=[],onMark,onSendBack,wall=false}:{person:TaskPerson;people:TaskPerson[];saved?:SavedTask;readAloud:boolean;busy:boolean;onSave:(input:TaskInput,read:boolean,onSaved?:(saved:SavedTask)=>void)=>Promise<void>;onBack:()=>void;onArchive?:()=>void;todayItems?:TaskOccurrence[];onMark?:(item:TaskOccurrence)=>void;onSendBack?:(input:TaskSendBack)=>void;wall?:boolean}) {
   const [draft,setDraft]=useState(()=>{const initial=taskDraft(person.id,saved);if(saved&&initial.picture)initial.picture=taskPictureToStore(initial.picture,initial.name);return initial;}),[read,setRead]=useState(readAloud),[error,setError]=useState('');
+  const faces=useFamilyFaces();
   const nextStep=useRef(0);
   const nameId=useId(),update=<K extends keyof typeof draft>(key:K,value:typeof draft[K])=>setDraft(current=>({...current,[key]:value}));
   return <form className="tasks-phone" onSubmit={async e=>{e.preventDefault();setError('');const submitted=draft.steps;try{await onSave(taskInput(draft),read,saved=>setDraft(current=>acknowledgeTaskSteps(current,submitted,saved)));}catch(error){setError(error instanceof Error?error.message:'The task could not be saved.');}}}>
@@ -23,7 +25,10 @@ export function TaskEditor({person,people,saved,readAloud,busy,onSave,onBack,onA
       {/* The painted set only (wall beats ISC-71, ISC-120): no typed glyph, which the kitchen wall could not draw. Until a
           parent picks one, the picture is the keyword pick of the name, shown pressed as she types. */}
       <fieldset className="tasks-field"><legend className="label">Picture <span className="tasks-picture-chosen">{pictureWords(taskPicture(draft.picture,draft.name))}{draft.picture?'':' · picked from the name'}</span></legend><div className="tasks-chips tasks-pictures">{TASK_PICTURE_KEYS.map(key=><button type="button" key={key} className="btn btn-quiet tasks-picture-pick" aria-label={pictureWords(key)} aria-pressed={taskPicture(draft.picture,draft.name)===key} onClick={()=>update('picture',key)}><TaskPictureMark picture={key} name="" size={48}/></button>)}</div></fieldset>
-      <fieldset className="tasks-field"><legend className="label">Who</legend><div className={wall?"tasks-chips tasks-who-chips":"tasks-chips tasks-pictures"}>{people.map(p=><button type="button" key={p.id} className="btn btn-quiet" aria-label={p.name} aria-pressed={draft.who.includes(p.id)} onClick={()=>update('who',draft.who.includes(p.id)?draft.who.filter(id=>id!==p.id):[...draft.who,p.id])}>{wall?<><TaskPersonMark id={p.id} name={p.name} size={40}/><span aria-hidden="true">{p.name}</span></>:p.glyph}</button>)}</div>
+      {/* Faces are people, not emoji (2026-12-06): the phone and the desk draw the same mark-and-name row the wall
+          does, with the face from the shared m-route read (FamilyFaces.tsx) the public host answers; on the wall
+          the panel resolves the mark, as before. */}
+      <fieldset className="tasks-field"><legend className="label">Who</legend><div className="tasks-chips tasks-who-chips">{people.map(p=><button type="button" key={p.id} className="btn btn-quiet" aria-label={p.name} aria-pressed={draft.who.includes(p.id)} onClick={()=>update('who',draft.who.includes(p.id)?draft.who.filter(id=>id!==p.id):[...draft.who,p.id])}><TaskPersonMark id={p.id} name={p.name} size={40} face={wall?undefined:faces.get(p.id)}/><span aria-hidden="true">{p.name}</span></button>)}</div>
         <div className="tasks-chips">{(['each','turns'] as const).map(mode=><button type="button" className="btn btn-quiet" key={mode} aria-pressed={draft.mode===mode} onClick={()=>update('mode',mode)}>{mode==='each'?'Each does it':'Take turns'}</button>)}</div>
         {draft.mode==='turns'?<><p className="tasks-meta">Turn order: {draft.who.map(id=>people.find(p=>p.id===id)?.name??'Former person').join(' → ')||'Choose who takes a turn.'}</p><label className="tasks-field">First turn<select value={draft.start_person??''} onChange={e=>update('start_person',e.currentTarget.value||undefined)}><option value="">Keep the current turn</option>{draft.who.map(id=><option key={id} value={id}>{people.find(p=>p.id===id)?.name??'Former person'}</option>)}</select></label></>:null}
       </fieldset>
